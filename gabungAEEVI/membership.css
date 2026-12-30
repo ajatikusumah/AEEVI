@@ -4,3 +4,11 @@
 .admin-tools,.admin-actions{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}.admin-queue{display:grid;gap:16px}.admin-app{padding:20px}.payment-review{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--join-line)}.payment-review p{flex-basis:100%;margin:0}.admin-actions{border-top:1px solid var(--join-line);padding-top:14px;margin-bottom:0}
 
 .retry-payment{margin-top:14px;padding:15px;border:1px solid var(--join-line);background:#fbfcfc;display:grid;gap:12px}.retry-payment input{max-width:100%}
+
+/* AEEVI brand tones for the portal presentation. Status and validation colours remain unchanged. */
+.join-main { --join-red:#28643f; --join-pale:#f3f6f1; --join-line:#dce6e1; --join-muted:#53667a; }
+.join-hero { background:linear-gradient(120deg,#183b56 0%,#306c9c 65%,#606c9c 100%); }
+.join-hero .eyebrow { color:#e3edf5; }
+.join-hero h1 { color:#fff; }
+.join-note { background:#edf4e8; border-left-color:#28643f; }
+.join-form input:focus,.join-form select:focus { outline:3px solid rgba(45,112,75,.22);border-color:#28643f; }
