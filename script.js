@@ -1,66 +1,41 @@
 const menuToggle = document.querySelector('.menu-toggle');
 const mainNav = document.querySelector('.main-nav');
-
+const siteHeader = document.querySelector('.site-header');
 const pageName = (href) => {
   const url = new URL(href, window.location.href);
   return (url.pathname.split('/').pop() || 'index.html').replace('.html', '') || 'index';
 };
-
-// Consolidate the former Activities and CPD navigation while preserving legacy page links.
-document.querySelectorAll('.main-nav, .site-footer .footer-column').forEach(group => {
-  const links = [...group.querySelectorAll('a')];
-  const activities = links.find(link => pageName(link.href) === 'activities');
-  const cpd = links.find(link => pageName(link.href) === 'cpd');
-  const knowledge = links.find(link => pageName(link.href) === 'publications');
-  if (knowledge) knowledge.textContent = 'Knowledge Hub';
-  if (activities && cpd) { activities.textContent = 'Kegiatan & CPD'; cpd.remove(); }
-  else if (activities && /Kegiatan/i.test(activities.textContent)) activities.textContent = 'Kegiatan & CPD';
-});
 const currentPage = document.body.dataset.page || pageName(window.location.href);
-// Route member calls-to-action through the public membership information page.
-document.querySelectorAll('.site-header .nav-cta').forEach(link => {
-  if (currentPage === 'membership') {
-    link.href = '#layanan-anggota';
-  } else if (/gabungAEEVI|membership\.html/i.test(link.getAttribute('href') || '')) {
-    link.href = 'membership.html#layanan-anggota';
-  }
-  if (currentPage === 'membership' || /gabungAEEVI|membership\.html/i.test(link.getAttribute('href') || '')) {
-    link.innerHTML = 'Portal Anggota <span aria-hidden="true">↗</span>';
-  }
+const actualPage = pageName(window.location.href);
+document.querySelectorAll('.main-nav a').forEach(link => {
+  const name = pageName(link.href);
+  const active = name === currentPage || (currentPage === 'cpd' && name === 'activities');
+  link.classList.toggle('active', active);
+  if (active) link.setAttribute('aria-current', name === actualPage ? 'page' : 'location');
+  else link.removeAttribute('aria-current');
 });
-document.querySelectorAll('.main-nav a').forEach((link) => {
-  link.classList.toggle('active', pageName(link.href) === currentPage);
-});
-
-menuToggle?.addEventListener('click', () => {
-  const isOpen = mainNav?.classList.toggle('is-open') || false;
-  menuToggle.setAttribute('aria-expanded', String(isOpen));
-  menuToggle.setAttribute('aria-label', isOpen ? 'Tutup menu' : 'Buka menu');
-});
-
-document.querySelectorAll('.main-nav a').forEach((link) => {
-  link.addEventListener('click', () => {
-    mainNav?.classList.remove('is-open');
-    menuToggle?.setAttribute('aria-expanded', 'false');
-    menuToggle?.setAttribute('aria-label', 'Buka menu');
+// The static nav is visible on narrow screens if JavaScript cannot initialise.
+if (menuToggle && mainNav) {
+  const mobile = window.matchMedia('(max-width: 980px)');
+  const isOpen = () => mainNav.classList.contains('is-open');
+  const setOpen = (open, returnFocus = false) => {
+    mainNav.classList.toggle('is-open', open);
+    menuToggle.setAttribute('aria-expanded', String(open));
+    menuToggle.setAttribute('aria-label', open ? 'Tutup menu' : 'Buka menu');
+    if (returnFocus) menuToggle.focus();
+  };
+  menuToggle.addEventListener('click', () => setOpen(!isOpen()));
+  mainNav.addEventListener('click', event => { if (event.target.closest('a')) setOpen(false); });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && isOpen()) { event.preventDefault(); setOpen(false, true); }
   });
-});
-
-if ('IntersectionObserver' in window) {
-  const revealObserver = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('is-visible');
-        revealObserver.unobserve(entry.target);
-      }
-    });
-  }, { threshold: 0.12 });
-
-  document.querySelectorAll('.reveal').forEach((element) => revealObserver.observe(element));
-} else {
-  document.querySelectorAll('.reveal').forEach((element) => element.classList.add('is-visible'));
+  document.addEventListener('click', event => { if (isOpen() && !siteHeader?.contains(event.target)) setOpen(false); });
+  document.addEventListener('focusin', event => { if (isOpen() && !siteHeader?.contains(event.target)) setOpen(false); });
+  const closeOnResize = () => setOpen(false);
+  if (mobile.addEventListener) mobile.addEventListener('change', closeOnResize);
+  else mobile.addListener(closeOnResize);
+  document.documentElement.classList.add('site-enhanced');
 }
-
 const tabs = document.querySelectorAll('.filter-tab');
 const publicationCards = document.querySelectorAll('.publication-card');
 

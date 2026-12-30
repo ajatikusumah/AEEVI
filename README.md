@@ -1,24 +1,19 @@
-# AEEVI website mockup
+# Website resmi AEEVI
 
-Mockup lokal website profil organisasi AEEVI menggunakan HTML, CSS, dan JavaScript tanpa framework. Versi ini menggunakan beberapa halaman dengan navigasi bersama.
+Website publik Asosiasi Epidemiologi dan Ekonomi Veteriner Indonesia: https://aeevi.org/.
+
+## Struktur
+- Beranda: `index.html`
+- Tentang AEEVI: profil, sejarah, struktur pengurus, dokumen kelembagaan, dan ART 2026.
+- Kegiatan & CPD: `activities.html` (URL lama `cpd.html` mengarah ke bagian CPD).
+- Knowledge Hub: `publications.html`, direktori `health-watch.html`, dan arsip Update Informasi Seputar Vet Epi dan Eko Vet (URL lama dipertahankan).
+- Keanggotaan: `membership.html` untuk informasi dan akses ke portal terpisah `gabungAEEVI/`.
+- Kontak: `contact.html`.
+
+Halaman publik menggunakan HTML, CSS, dan JavaScript. Navigasi bersama tersedia tanpa JavaScript; menu mobile, pencarian/filter Knowledge Hub, dan arsip interaktif ditingkatkan dengan JavaScript. `sitemap.xml` memuat URL publik kanonik.
 
 ## Menjalankan lokal
-
-Buka `index.html` langsung di browser, atau jalankan server lokal dari folder ini:
-
 ```bash
 python3 -m http.server 8080
 ```
-
-## Interaksi dan dokumen
-
-- Navigasi desktop dan menu mobile mengarah ke seluruh halaman AEEVI.
-- Filter di halaman Publikasi dapat dipilih berdasarkan kategori.
-- Kontak sekretariat tersedia melalui email, WhatsApp sementara, dan Instagram.
-- Dokumen pada halaman Publikasi dapat diunduh. File yang tersedia saat ini diberi label draft/mockup dan perlu divalidasi sekretariat sebelum menjadi dokumen resmi.
-
-Kemudian buka `http://localhost:8080`.
-
-Halaman yang tersedia: Beranda, Tentang AEEVI, Kegiatan & Berita, CPD, Publikasi, Keanggotaan, dan Kontak.
-
-Mockup ini belum terhubung ke GitHub, WordPress, formulir keanggotaan, atau database.
+Buka http://localhost:8080. Portal anggota menggunakan pengaturan dan layanan tersendiri; perubahan halaman publik tidak berarti pengaturan registrasi atau data anggota ikut berubah.
