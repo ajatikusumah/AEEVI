@@ -693,3 +693,16 @@ body.member-page .m-cta:not(.m-cta-light){background:var(--red);color:#fff}
 body.member-page .m-cta:not(.m-cta-light):hover{background:var(--red-dark);color:#fff}
 body.member-page .m-process li::before{color:var(--red-dark)}
 }
+
+/* Unified red visual accent across all public AEEVI layouts.
+   Greens used for verified payments and active-member statuses in the portals remain unchanged. */
+@media screen{
+body:not(.member-portal):not(.admin-page) .note-dot{background:var(--red);box-shadow:0 0 0 5px rgba(210,31,43,.14)}
+.publication-card-accent .publication-type,.publication-card-accent .publication-bottom{color:#fff}
+.site-footer .footer-address,.site-footer .footer-email,.site-footer .footer-social{color:#FFD0D3!important}
+.contact-card-primary b,.munas-count-unit strong,.munas-rsvp a,.news-card-featured .news-card-meta,.news-card-featured a{color:#FFD0D3}
+.article-content .source-note,.document-note{border-color:var(--red)}
+.knowledge-hub .knowledge-meta .knowledge-latest{background:var(--red);color:#fff}
+body:not(.member-portal):not(.admin-page) :is(a,button,summary,input,select,textarea):focus-visible{outline-color:var(--red)}
+body:not(.member-portal):not(.admin-page) :is(.site-footer,.inner-hero-navy,.section-navy,.home-hero,.m-hero) :focus-visible{outline-color:#fff}
+}

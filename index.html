@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=20261230-red" />
+    <link rel="stylesheet" href="styles.css?v=20261230-redall" />
   <style>
 /* AEEVI homepage stage 1: editorial hierarchy, high-contrast actions, progressive disclosure. */
 .aeevi-home .site-header{background:rgba(255,255,255,.96)}
@@ -18,7 +18,7 @@
 .aeevi-home .home-hero::before{position:absolute;inset:0;content:"";background:radial-gradient(ellipse at 18% 8%,var(--brand-blue) 0,transparent 64%),radial-gradient(ellipse at 100% 0%,#606c9c55 0,transparent 53%);pointer-events:none}
 .aeevi-home .home-hero-inner{position:relative;display:grid;grid-template-columns:1.01fr .99fr;gap:clamp(32px,5vw,70px);align-items:center}
 .aeevi-home .home-overline{display:flex;align-items:center;gap:10px;color:#dbe5f0;font-size:11px;letter-spacing:.14em;line-height:1.5;font-weight:800;text-transform:uppercase;margin:0 0 19px}
-.aeevi-home .home-overline::before{content:"";height:3px;width:28px;background:#2d704b;flex-shrink:0}
+.aeevi-home .home-overline::before{content:"";height:3px;width:28px;background:var(--red);flex-shrink:0}
 .aeevi-home .home-hero h1{font-size:clamp(2.6rem,4.25vw,4.65rem);letter-spacing:-.045em;line-height:1.04;color:#fff;margin:0 0 22px;max-width:760px;text-wrap:balance}
 .aeevi-home .home-hero .home-lead{color:#e1ebf7;font-size:1rem;max-width:43ch;line-height:1.7;margin:0 0 27px}
 .aeevi-home .home-actions{display:flex;gap:12px;flex-wrap:wrap}
@@ -58,7 +58,7 @@
 .aeevi-home .home-reading h3{font-size:clamp(1.07rem,1.55vw,1.32rem);line-height:1.25}
 .aeevi-home .home-governance{display:flex;align-items:center;justify-content:space-between;gap:20px;border:1px solid var(--line);padding:16px 22px;background:white;margin-top:18px}
 .aeevi-home .home-governance strong{color:var(--navy);font-size:1rem}.aeevi-home .home-governance p{font-size:.84rem;color:#53667a;margin:5px 0 0}
-.aeevi-home .home-member{background:var(--brand-soft-leaf);color:var(--navy);border-top:1px solid #d0dce9;border-bottom:1px solid #d0dce9}
+.aeevi-home .home-member{background:var(--red-soft);color:var(--navy);border-top:1px solid #d0dce9;border-bottom:1px solid #d0dce9}
 .aeevi-home .home-member-inner{display:grid;grid-template-columns:1.08fr .92fr;gap:25px;align-items:center}
 .aeevi-home .home-member-inner h2{font-size:clamp(1.8rem,3vw,2.6rem);line-height:1.12;color:var(--navy);max-width:18ch}
 .aeevi-home .home-member-inner p{max-width:52ch;color:#445670;margin:12px 0}
@@ -78,7 +78,7 @@
 .aeevi-home .home-details-content .health-feed-group{margin-top:16px}
 .aeevi-home .home-monitor{margin-top:18px;background:#fff}
 .aeevi-home .home-monitor summary span{display:inline-block;color:#53667a;font-weight:500;font-size:.82rem;margin-left:9px}
-.aeevi-home :focus-visible{outline:3px solid #28643f;outline-offset:4px}
+.aeevi-home :focus-visible{outline:3px solid var(--red);outline-offset:4px}
 .aeevi-home .home-hero :focus-visible{outline-color:white}
 .aeevi-home .home-hero h1,.aeevi-home .home-section h2{overflow-wrap:break-word}
 @media(max-width:850px){.aeevi-home .home-hero-inner{grid-template-columns:1fr;gap:26px}.aeevi-home .home-hero h1{font-size:clamp(2.4rem,7vw,3.8rem)}.aeevi-home .home-hero-photo img{aspect-ratio:1.8}.aeevi-home .home-quick a{grid-template-columns:1fr auto;padding:18px 12px;gap:5px}.aeevi-home .home-quick-num{display:none}.aeevi-home .home-quick small{font-size:.76rem}.aeevi-home .home-event-grid,.aeevi-home .home-member-inner{grid-template-columns:1fr}.aeevi-home .home-member-actions{justify-content:flex-start}.aeevi-home .home-reading-grid{grid-template-columns:1fr}.aeevi-home .home-reading{min-height:0;padding:20px}.aeevi-home .home-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
