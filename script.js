@@ -11,6 +11,8 @@ document.querySelectorAll('.main-nav, .site-footer .footer-column').forEach(grou
   const links = [...group.querySelectorAll('a')];
   const activities = links.find(link => pageName(link.href) === 'activities');
   const cpd = links.find(link => pageName(link.href) === 'cpd');
+  const knowledge = links.find(link => pageName(link.href) === 'publications');
+  if (knowledge) knowledge.textContent = 'Knowledge Hub';
   if (activities && cpd) { activities.textContent = 'Kegiatan & CPD'; cpd.remove(); }
   else if (activities && /Kegiatan/i.test(activities.textContent)) activities.textContent = 'Kegiatan & CPD';
 });
