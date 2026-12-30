@@ -2,3 +2,42 @@
 @media(max-width:850px){.mp-hero,.mp-login-layout{grid-template-columns:1fr}.mp-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.mp-wrap{width:calc(100% - 28px)}.mp-main{padding-top:16px}.mp-head{flex-wrap:wrap;padding:9px 0;gap:10px}.mp-brand{width:110px}.mp-badge{margin-left:auto}.mp-head nav{order:3;width:100%;margin:0;gap:14px}.mp-summary-grid,.mp-grid,.mp-details{grid-template-columns:1fr}.mp-card{padding:16px}.mp-hero{padding:22px}.mp-track{grid-template-columns:repeat(2,minmax(0,1fr))}.mp-actions button{min-height:46px}.mp-footer{padding:16px 0}}
 @media print{.member-portal .digital-card[hidden],.member-portal #card-panel[hidden],.member-portal #card-panel[hidden] .digital-card{display:none!important;visibility:hidden!important}.member-portal .digital-card:not([hidden]){display:block!important;visibility:visible!important;position:fixed;top:20mm;left:15mm;max-width:160mm;width:160mm;box-shadow:none!important}.member-portal .digital-card:not([hidden]) *{visibility:visible!important}.member-portal #print-card{display:none!important}}
+
+/* 2027 membership campaign — richer AEEVI identity, screen only. Print rules stay unchanged. */
+@media screen {
+.member-portal{--mp-blue:#205A89;--mp-navy:#183B56;--mp-indigo:#505E91;--mp-green:#28643F;--mp-line:#A6BECE;--mp-muted:#344E65;background:#DDE8F1;color:#173448}
+.mp-header{background:#183B56;border-bottom:1px solid #122D43}
+.mp-stripe{height:6px;background:linear-gradient(90deg,#306C9C 58%,#606C9C 58% 82%,#A8D89C 82%)}
+.mp-brand{background:white;border-radius:6px;padding:9px 13px;width:175px}
+.mp-head nav{color:white}.mp-head nav a{color:#fff}
+.mp-head nav a:hover{color:#A8D89C}
+.mp-badge{background:#A8D89C;color:#183B32;border-color:#A8D89C}
+.mp-hero{background:linear-gradient(115deg,#205A89 0%,#183B56 68%,#505E91 100%);border:1px solid #183B56;border-left:6px solid #A8D89C;box-shadow:0 12px 30px #183B5626}
+.mp-hero .mp-kicker{color:#C8E8BC}.mp-hero p,.mp-window small{color:#F0F5FA}
+.mp-window{background:#112E46;border:1px solid #769AB7;border-top:4px solid #A8D89C}
+.mp-card,.mp-case{border-color:var(--mp-line);box-shadow:0 8px 22px #183B5617}
+.mp-card{border-top:4px solid #306C9C}
+.mp-card .mp-kicker,.mp-section-head .mp-kicker{color:var(--mp-green)}
+.mp-login{border-top-color:#28643F;background:#F5F9FC}
+.mp-steps li:before{background:#205A89;color:white}
+.mp-steps li:last-child:before{background:#28643F}
+.mp-primary{background:#205A89;color:#fff;border-color:#205A89}
+.mp-primary:hover{background:#183B56;border-color:#183B56}
+.mp-secondary{border-color:#6B879C;color:#183B56;background:#fff}
+.mp-secondary:hover{background:#DCEAF4}
+.mp-form input:not([type=checkbox]),.mp-form select{border-color:#6B879C}
+.mp-form input[readonly]{background:#DCEAF4;color:#344E65}
+.mp-note{background:#D9EBD4;color:#204B30;border-left-color:#28643F}
+.mp-notice{background:#FAE6BE;color:#62400D;border-left-color:#8B5C13}
+.mp-account{border-radius:9px;padding:20px;background:#183B56;border-left:5px solid #A8D89C}
+.mp-account h2,.mp-account .mp-help{color:#fff!important}.mp-account .mp-kicker{color:#C8E8BC}
+.mp-summary-grid .mp-card{border-top-color:#306C9C;background:#fff}
+.mp-summary-grid .mp-card:nth-child(2){border-top-color:#28643F}
+.mp-summary-grid .mp-card:nth-child(3){border-top-color:#505E91}
+.mp-pill{background:#205A89;color:#fff}.mp-pill.good{background:#28643F;color:#fff}.mp-pill.warn{background:#80550F;color:#fff}.mp-pill.bad{background:#932D38;color:#fff}
+.mp-track li{border-top-color:#7997AE;background:#E0EAF2;color:#344E65}.mp-track li.done{border-color:#28643F;background:#D9EBD4;color:#204B30}.mp-track li.current{border-color:#205A89;background:#CFDFED;color:#183B56}.mp-track li.problem{border-color:#932D38;background:#F4DCE0;color:#822833}
+.mp-payment,.mp-details div{background:#E1EBF4;border-color:#A6BECE}
+.mp-header a:focus-visible,.mp-account button:focus-visible,.mp-footer a:focus-visible{outline-color:#A8D89C}
+.mp-footer{background:#183B56;border-top:4px solid #A8D89C}
+}
+@media screen and (max-width:560px){.mp-brand{width:134px;padding:7px 9px}.mp-account{padding:16px}.mp-hero{border-left-width:4px}}
