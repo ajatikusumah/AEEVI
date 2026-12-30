@@ -62,6 +62,133 @@ async function writeAudit(actor, action, kind, id, details = {}) {
   if (error) throw error;
 }
 
+
+const APPLICATION_STATES = ["submitted", "under_review", "needs_correction", "approved", "rejected", "withdrawn"];
+const PAYMENT_STATES = ["none", "pending", "verified", "rejected"];
+const OPEN_APPLICATION_STATES = ["submitted", "under_review", "needs_correction"];
+const ADMIN_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function dashboardPaymentState(payments) {
+  const states = (payments ?? []).map(p => p.status);
+  return states.includes("verified") ? "verified" : states.includes("pending") ? "pending" : states.includes("rejected") ? "rejected" : "none";
+}
+function dashboardSummary(rows) {
+  const out = { total: rows.length, new: 0, renewal: 0, submitted: 0, under_review: 0, needs_correction: 0,
+    approved: 0, rejected: 0, withdrawn: 0, duplicate_review: 0, pending_payment: 0, verified_payment: 0,
+    rejected_payment: 0, no_payment: 0, final_review: 0 };
+  for (const row of rows) {
+    if (row.kind === "new" || row.kind === "renewal") out[row.kind]++;
+    if (APPLICATION_STATES.includes(row.status)) out[row.status]++;
+    const isOpen = OPEN_APPLICATION_STATES.includes(row.status);
+    if (!isOpen) continue;
+    if (row.possible_duplicate) out.duplicate_review++;
+    if (row.payment_state === "pending") out.pending_payment++;
+    if (row.payment_state === "verified") {
+      out.verified_payment++;
+      if (row.status === "submitted" || row.status === "under_review") out.final_review++;
+    }
+    if (row.payment_state === "rejected") out.rejected_payment++;
+    if (row.payment_state === "none") out.no_payment++;
+  }
+  return out;
+}
+// Gather only IDs and non-identifying status fields in bounded pages. Detailed personal data
+// and payment object paths are loaded only for the requested page, after the per-request role check.
+async function readDashboardPages(makeQuery) {
+  const rows = [];
+  const batch = 250;
+  for (let offset = 0; ; offset += batch) {
+    const { data, error } = await makeQuery().order("id", { ascending: true }).range(offset, offset + batch - 1);
+    if (error) throw error;
+    rows.push(...(data ?? []));
+    if (!data || data.length < batch) break;
+  }
+  return rows;
+}
+async function adminDashboard(req, body, role, user) {
+  const windowId = text(body.windowId, 36);
+  const status = text(body.status, 24);
+  const kind = text(body.kind, 10);
+  const paymentState = text(body.paymentState, 20);
+  const duplicateOnly = body.duplicateOnly === true;
+  if (duplicateOnly && role === "treasurer") return json(req, { error:"Filter duplikasi tersedia untuk sekretariat dan admin." }, 403);
+  const search = text(body.search, 120);
+  const allowedSearch = role === "treasurer" ? ["full_name", "requested_nra"] : ["full_name", "requested_nra", "email", "province"];
+  const searchBy = allowedSearch.includes(body.searchBy) ? body.searchBy : "full_name";
+  const requestedPage = Number(body.page);
+  const requestedSize = Number(body.pageSize);
+  const pageSize = Number.isSafeInteger(requestedSize) ? Math.max(5, Math.min(50, requestedSize)) : 15;
+  const page = Number.isSafeInteger(requestedPage) ? Math.max(1, requestedPage) : 1;
+  if (windowId && !ADMIN_UUID.test(windowId)) return json(req, { error: "Periode pendaftaran tidak valid." }, 400);
+  if (status && !APPLICATION_STATES.includes(status)) return json(req, { error: "Status pengajuan tidak valid." }, 400);
+  if (kind && !["new","renewal"].includes(kind)) return json(req, { error: "Jenis pengajuan tidak valid." }, 400);
+  if (paymentState && !PAYMENT_STATES.includes(paymentState)) return json(req, { error: "Status pembayaran tidak valid." }, 400);
+  // No access to member or payment information until role has already been verified by requireRole.
+  const { data: windows, error: windowsError } = await db.from("registration_windows")
+    .select("id,calendar_year,period,opens_at,closes_at,is_enabled")
+    .order("opens_at", { ascending: false });
+  if (windowsError) throw windowsError;
+  if (windowId && !(windows ?? []).some(w => w.id === windowId)) return json(req, { error: "Periode tidak ditemukan." }, 400);
+  const scope = (query) => windowId ? query.eq("window_id", windowId) : query;
+  const minimal = await readDashboardPages(() => scope(db.from("applications")
+    .select(role === "treasurer" ? "id,window_id,kind,status,submitted_at,payment_submissions(status)" : "id,window_id,kind,status,submitted_at,possible_duplicate,payment_submissions(status)")));
+  const rows = minimal.map(({payment_submissions,...row}) => ({...row, payment_state: dashboardPaymentState(payment_submissions)}));
+  const summary = dashboardSummary(rows);
+  let matched = rows.filter(row =>
+    (!status || row.status === status) && (!kind || row.kind === kind) &&
+    (!paymentState || row.payment_state === paymentState) &&
+    (!duplicateOnly || (row.possible_duplicate && OPEN_APPLICATION_STATES.includes(row.status))));
+  if (search) {
+    // Field names are allowlisted above. Escape pattern metacharacters for literal substring search.
+    const literal = search.replace(/[\\%_*]/g, ch => "\\" + ch);
+    const hits = await readDashboardPages(() => scope(db.from("applications").select("id")).ilike(searchBy, "%" + literal + "%"));
+    const ids = new Set(hits.map(row => row.id));
+    matched = matched.filter(row => ids.has(row.id));
+  }
+  const newest = body.sort === "newest";
+  matched.sort((a,b) => {
+    const cmp = String(a.submitted_at).localeCompare(String(b.submitted_at)) || a.id.localeCompare(b.id);
+    return newest ? -cmp : cmp;
+  });
+  const total = matched.length;
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const safePage = Math.min(page, pages);
+  const pageRows = matched.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const ids = pageRows.map(x => x.id);
+  let queue = [];
+  if (ids.length) {
+    // Treasury sees only identifiers needed for payment matching, not applicant contact data.
+    const fields = role === "treasurer"
+      ? "id,kind,requested_nra,full_name,status,submitted_at,window_id"
+      : "id,kind,requested_nra,full_name,institution,province,city_or_regency,email,whatsapp,discipline,category,status,reviewer_note,reviewed_at,submitted_at,window_id,possible_duplicate";
+    const { data, error } = await db.from("applications").select(fields).in("id", ids);
+    if (error) throw error;
+    const canReviewPayment = ["treasurer", "membership_admin", "superadmin"].includes(role);
+    const paymentMap = new Map();
+    if (canReviewPayment) {
+      const {data: payments,error: paymentError} = await db.from("payment_submissions")
+        .select("id,application_id,calendar_year,amount_idr,paid_on,status,evidence_object_path,treasurer_note,verified_at")
+        .in("application_id", ids).order("created_at", {ascending:false});
+      if (paymentError) throw paymentError;
+      for (const p of payments ?? []) {
+        const list = paymentMap.get(p.application_id) ?? [];
+        list.push(p); paymentMap.set(p.application_id,list);
+      }
+    }
+    const byId = new Map((data ?? []).map(row => [row.id,row]));
+    queue = pageRows.flatMap(row => {
+      const detail = byId.get(row.id);
+      if (!detail) return [];
+      return [{...detail, payment_state:row.payment_state, payment_submissions:paymentMap.get(row.id) ?? []}];
+    });
+  }
+  const now = Date.now();
+  return json(req, {
+    role, email: user.email,
+    windows:(windows ?? []).map(w=>({...w,open:w.is_enabled && Date.parse(w.opens_at)<=now && now<Date.parse(w.closes_at)})),
+    summary, applications:queue, pagination:{page:safePage,pageSize,pages,total},
+  });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(req) });
   if (req.method !== "POST") return json(req, { error: "Method not allowed" }, 405);
@@ -281,6 +408,8 @@ function jakartaYear() { return Number(new Intl.DateTimeFormat("en", { year: "nu
     const role = await requireRole(user.id, ["registrar", "treasurer", "membership_admin", "superadmin"]);
     if (!role) return json(req, { error: "Akun ini tidak memiliki akses pengurus." }, 403);
 
+    if (action === "admin-dashboard") return await adminDashboard(req, body, role, user);
+
     if (action === "admin-queue") {
       const applicationFields = role === "treasurer"
         ? "id,kind,requested_nra,full_name,status,submitted_at,member_id"
@@ -317,6 +446,8 @@ function jakartaYear() { return Number(new Intl.DateTimeFormat("en", { year: "nu
       }
       const paymentId = text(body.paymentId, 60);
       const decision = text(body.decision, 20);
+      const treasurerNote = text(body.note, 500);
+      if (decision === "rejected" && !treasurerNote) return json(req, { error: "Isi alasan penolakan pembayaran." }, 400);
       if (!paymentId || !["verified", "rejected"].includes(decision)) {
         return json(req, { error: "Keputusan pembayaran tidak valid." }, 400);
       }
@@ -328,10 +459,12 @@ function jakartaYear() { return Number(new Intl.DateTimeFormat("en", { year: "nu
 
       const { data: updateData, error: updateError } = await db.from("payment_submissions").update({
         status: decision,
+        treasurer_note: treasurerNote || null,
         verified_by: user.id,
         verified_at: new Date().toISOString(),
-      }).eq("id", paymentId).eq("status", "pending");
+      }).eq("id", paymentId).eq("status", "pending").select("id").maybeSingle();
       if (updateError) throw updateError;
+      if (!updateData) return json(req, { error: "Pembayaran sudah diproses oleh pengurus lain." }, 409);
 
       if (decision === "verified") {
         const { data: app, error: appError } = await db.from("applications")
@@ -370,18 +503,20 @@ function jakartaYear() { return Number(new Intl.DateTimeFormat("en", { year: "nu
         return json(req, { ok: true, member: data });
       }
 
-      if (!["needs_correction", "rejected"].includes(decision) ||
+      if (!["under_review", "needs_correction", "rejected"].includes(decision) ||
           !["registrar", "membership_admin", "superadmin"].includes(role)) {
         return json(req, { error: "Keputusan verifikasi tidak valid." }, 403);
       }
-      const { error } = await db.from("applications").update({
+      if (["needs_correction","rejected"].includes(decision) && !text(body.note, 500)) return json(req, { error: "Isi catatan keputusan." }, 400);
+      const { data: changed, error } = await db.from("applications").update({
         status: decision,
         reviewer_note: text(body.note, 500) || null,
         reviewed_by: user.id,
         reviewed_at: new Date().toISOString(),
       }).eq("id", applicationId)
-        .in("status", ["submitted", "under_review"]);
+        .in("status", ["submitted", "under_review"]).select("id").maybeSingle();
       if (error) throw error;
+      if (!changed) return json(req, { error: "Pengajuan tidak lagi dapat diproses." }, 409);
       await writeAudit(user.id, decision, "application", applicationId);
       return json(req, { ok: true, status: decision });
     }

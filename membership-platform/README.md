@@ -6,7 +6,7 @@ The public AEEVI site is a static HTML/CSS/JavaScript site in `ajatikusumah/AEEV
 
 The backend is Supabase: PostgreSQL, Auth, private Storage, and an Edge Function. All sensitive reads and writes pass through role checks and database Row Level Security (RLS). The Supabase service-role key is server-only and must never be put in the public site.
 
-The implementation is in this branch, but is not active: AEEVI has not created a Supabase project, applied the migration, or deployed the Edge Function. The blank public configuration deliberately keeps the form disabled.
+The site has a configured membership backend and a separate pengurus dashboard. The public registration window is controlled by the existing registration-window settings. Publishing the dashboard does not enable registration, import the member master or establish end-to-end launch readiness.
 
 ## Data and roles
 
@@ -23,7 +23,7 @@ Operator roles are `registrar`, `treasurer`, `membership_admin`, and `superadmin
 
 - Public registration page at `/gabungAEEVI/`, with email sign-in, registration-window status, new/renewal form, member profile and contact fields, and private payment-proof upload.
 - Applicant status page, correction resubmission, rejected-payment replacement, NRA and annual-dues display, and a printable digital membership card after approval.
-- Pengurus portal for role-scoped queue, payment review, correction/rejection, final approval, and Excel export.
+- Pengurus dashboard with role-scoped counts by registration period, paginated queue, server-side search/filter, payment review, correction/rejection, final approval, and authorized Excel export. The dashboard uses the authenticated `admin-dashboard` API and keeps sensitive proof files private. Registration controls are not editable from this dashboard.
 - Supabase migration with role-scoped RLS, audit records, duplicate-review flags, private evidence storage, and a transaction-safe approval routine. Renewal keeps the old NRA; a new NRA is allocated only after an authorized final approval with verified payment and uses the registration period's year. Unlinked renewals are flagged for human identity review. Retired NRAs are never recycled.
 - Edge Function API for public and authenticated member operations and pengurus actions.
 

@@ -42,3 +42,10 @@ Run these checks only in a dedicated non-production Supabase project after apply
 - Import only the reviewed primary-name master. Keep the 59 source records marked for review in a manual queue; do not import removed comparison names as member aliases.
 - Verify the database backup and payment-evidence file backup separately. Test restoration procedures before launch.
 - Confirm export and backup files are stored with access limited to authorized AEEVI administrators.
+
+## Dashboard and role UI (stage 1)
+
+- Use dedicated synthetic applicants, covering over 250 applications in one registration period, and at least two test windows. Validate totals, page sizes 15/25/50, filters (period, status, kind, payment state, duplicate review), oldest/newest order, and literal search by allowed fields. Ensure a matching application beyond row 100 can be found. Summary counts include the selected period; payment and duplication counts refer only to open applications, not unique paid members or bank receipts.
+- Verify the UI shows the authenticated role returned by the server; an unauthorized account sees no dashboard or personal data. Non-payment roles never see payment evidence paths or amounts. Treasury cannot search email/province or use duplicate-identity filtering. Only admin membership and superadmin can export, and only those roles can approve. Payment access follows the existing server role policy: treasurer, membership admin and superadmin. Registrar can start review, request correction, or reject application, not approve or verify payment.
+- Confirm approval remains unavailable until a verified payment exists; a duplicate flag requires explicit identity-check acknowledgement. Rejecting evidence requires a note. Concurrent payment review/rejection and application review must detect already processed records. Verify the audit trail.
+- Check the published sign-in screen and role-based dashboard on phone and desktop; verify approved user sign-in, sign-out clearing dashboard data and browser back-navigation. Keep the January 2027 window disabled until launch approval and complete acceptance testing. No real member data is needed for these tests.
