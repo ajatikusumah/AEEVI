@@ -34,7 +34,7 @@ Automatic approval email delivery and WhatsApp messaging are not implemented. Af
 ## Activate safely
 
 1. Create a dedicated Supabase project owned by AEEVI. Enable email verification, configure the Auth redirect URLs for `https://aeevi.org/gabungAEEVI/` and `https://aeevi.org/gabungAEEVI/pengurus.html`, and create the private payment-evidence bucket using the migration.
-2. Apply `supabase/migrations/0001_membership_core.sql` in a staging project. Review the schema and RLS policies with the AEEVI project owner.
+2. Apply `supabase/migrations/20261003115046_membership_core.sql` in a staging project. Review the schema and RLS policies with the AEEVI project owner.
 3. Deploy `supabase/functions/membership-api` and configure its server-side secrets. Put only the Supabase project URL and publishable key in `membership-platform/public-config.js`; never expose the service-role key.
 4. Provision the initial named operator accounts through the trusted project-owner procedure. Migration `0002_seed_registration_windows.sql` adds the 2027–2030 registration windows in Jakarta time.
 5. Run `membership-platform/TEST_PLAN.md` in staging, including role boundaries, private-file access, concurrent NRA assignment, payment verification, Excel export and recovery checks.
@@ -43,7 +43,7 @@ Automatic approval email delivery and WhatsApp messaging are not implemented. Af
 
 ## Master-list import checkpoint
 
-The working master contains 237 active member rows and 48 retired NRA records. There are 59 source name–NRA records still marked for review. Earlier duplicate-group decisions retain the first NRA and retire later NRA values. Import the approved primary names only; do not add deleted alternative/comparison names as aliases. No member workbook or private member data is included in this branch.
+The approved October master was imported on 30 December 2026: 237 preserved canonical NRAs, all provisionally inactive/unlinked pending re-registration, and 48 retired NRAs. Of 59 historical source name–NRA checks, 54 require manual identity verification. No historic payments or contacts were imported. Earlier duplicate-group decisions retain the first NRA and retire later NRA values. Import the approved primary names only; do not add deleted alternative/comparison names as aliases. No member workbook or private member data is included in this branch.
 
 ## Files
 
@@ -53,9 +53,15 @@ The working master contains 237 active member rows and 48 retired NRA records. T
 - `../gabungAEEVI/`: public member and pengurus pages.
 - `TEST_PLAN.md`: staging acceptance checks.
 - `SETUP_RUNBOOK.md`: Supabase project, migration, first-admin and activation steps.
-- `supabase/migrations/0002_seed_registration_windows.sql`: scheduled registration periods for 2027–2030.
+- `supabase/migrations/20261003115103_seed_registration_windows.sql`: scheduled registration periods for 2027–2030.
 
 ## Source references
 
 - Supabase Auth and RLS: https://supabase.com/docs/guides/auth and https://supabase.com/docs/guides/database/postgres/row-level-security
 - Supabase Storage access control: https://supabase.com/docs/guides/storage/security/access-control
+
+## Stage 4 verification and hardening (30 December 2026)
+
+- Browser roles have read-only access to membership tables under RLS; writes must pass the authenticated Edge Function. Evidence objects cannot be overwritten/deleted by the browser; the applicant uploads a new object to an open application for a correction. Two partial unique indexes prevent duplicate applications in a period and duplicate pending/verified evidence. A member with verified annual dues is not asked to pay again in the same year.
+- Payment decisions are atomic and role-checked in a service-only database routine. Final approval preserves canonical names and NRAs; verified renewal contacts/profile fields are applied only at approval. The secretary/admin queue shows a private canonical/retired NRA reference to facilitate corrections. Treasurer never receives that reference.
+- `tests/stage4/` contains the synthetic Postgres (PGlite) and Edge integration suite. No production credentials or records are used. Run `npm install` then `npm test` from that directory. The test harness simulates Auth tokens and storage object metadata, so genuine magic-link delivery and real binary uploads still require dedicated staging/UAT with named test accounts. Do not open January 2027 until real UAT and AEEVI launch approval.

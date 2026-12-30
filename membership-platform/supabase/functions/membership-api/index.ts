@@ -174,11 +174,30 @@ async function adminDashboard(req, body, role, user) {
         list.push(p); paymentMap.set(p.application_id,list);
       }
     }
+    // Secretariat may compare a requested legacy number to the private canonical
+    // master. Treasury receives no identity-review information.
+    const refs = new Map();
+    if (role !== "treasurer") {
+      const requested = [...new Set((data ?? []).filter(a=>a.kind==="renewal"&&a.requested_nra).map(a=>a.requested_nra.toUpperCase()))];
+      if (requested.length) {
+        const {data:retired,error:retiredError}=await db.from("retired_nras").select("nra,retained_nra").in("nra",requested);
+        if(retiredError)throw retiredError;
+        const retiredMap=new Map((retired??[]).map(r=>[r.nra,r.retained_nra]));
+        const canonical=[...new Set([...requested,...(retired??[]).map(r=>r.retained_nra).filter(Boolean)])];
+        const {data:members,error:membersError}=await db.from("members").select("nra,full_name,status,source_notes").in("nra",canonical);
+        if(membersError)throw membersError;
+        const byNra=new Map((members??[]).map(m=>[m.nra,m]));
+        for(const nra of requested){
+          const retained=retiredMap.get(nra),m=byNra.get(retained??nra);
+          refs.set(nra,{state:retiredMap.has(nra)?"retired":m?"canonical":"unknown",canonicalNra:m?.nra??null,canonicalName:m?.full_name??null,identityReview:Boolean(m?.status!=="active"&&m?.source_notes?.includes("VERIFIKASI_IDENTITAS_PENDING"))});
+        }
+      }
+    }
     const byId = new Map((data ?? []).map(row => [row.id,row]));
     queue = pageRows.flatMap(row => {
       const detail = byId.get(row.id);
       if (!detail) return [];
-      return [{...detail, payment_state:row.payment_state, payment_submissions:paymentMap.get(row.id) ?? []}];
+      return [{...detail, ...(role!=="treasurer"&&detail.kind==="renewal"?{legacy_reference:refs.get(detail.requested_nra?.toUpperCase())??null}:{}),payment_state:row.payment_state, payment_submissions:paymentMap.get(row.id) ?? []}];
     });
   }
   const now = Date.now();
@@ -256,13 +275,13 @@ Deno.serve(async (req) => {
       const kind = text(body.kind, 20);
       const fullName = text(body.fullName, 180);
       const whatsapp = text(body.whatsapp, 40);
-      const requestedNra = text(body.nra, 24);
+      const requestedNra = text(body.nra, 24).toUpperCase();
       const category = standardCategory(body.category);
       const consent = body.consent === true;
       if (!["new", "renewal"].includes(kind) || fullName.length < 3 || whatsapp.length < 8 || !text(body.province,100) || !category || !consent) {
         return json(req, { error: "Lengkapi nama, WhatsApp, provinsi, kategori anggota biasa/luar biasa, jenis pengajuan dan persetujuan." }, 400);
       }
-      if (kind === "renewal" && !requestedNra) {
+      if (kind === "renewal" && !/^B\d{8}$/.test(requestedNra)) {
         return json(req, { error: "NRA diperlukan untuk registrasi ulang." }, 400);
       }
 
@@ -308,6 +327,11 @@ Deno.serve(async (req) => {
         }
       }
 
+      if(linkedMemberId){
+        const {data:paidYear,error:duesError}=await db.from("annual_membership_dues").select("id").eq("member_id",linkedMemberId).eq("calendar_year",windowRow.calendar_year).limit(1).maybeSingle();
+        if(duesError)throw duesError;
+        if(paidYear)return json(req,{error:"Iuran anggota untuk tahun ini sudah terverifikasi. Hubungi sekretariat jika perlu koreksi profil."},409);
+      }
       const email = (user.email ?? "").toLowerCase();
       let possibleDuplicate = kind === "renewal" && !linkedMemberId;
       if (kind === "new") {
@@ -337,6 +361,7 @@ Deno.serve(async (req) => {
         possible_duplicate: possibleDuplicate,
         status: "submitted",
       }).select("id,status,submitted_at").single();
+      if (error?.code==="23505")return json(req,{error:"Sudah ada pengajuan pada periode ini."},409);
       if (error) throw error;
       return json(req, { application, memberLinked: Boolean(linkedMemberId) }, 201);
     }
@@ -360,8 +385,8 @@ Deno.serve(async (req) => {
       }
       let revisedNra=null, linkedId=current.member_id, duplicateFlag=Boolean(current.possible_duplicate);
       if (current.kind==="renewal") {
-        revisedNra=text(body.nra,24)||current.requested_nra;
-        if (!revisedNra) return json(req,{error:"NRA diperlukan untuk registrasi ulang."},400);
+        revisedNra=(text(body.nra,24)||current.requested_nra||"").toUpperCase();
+        if (!/^B\d{8}$/.test(revisedNra)) return json(req,{error:"NRA harus berformat B diikuti delapan angka."},400);
         if (current.member_id) {
           if (!current.requested_nra || revisedNra.toLowerCase()!==current.requested_nra.toLowerCase()) return json(req,{error:"NRA yang sudah tertaut tidak dapat diganti melalui formulir. Hubungi sekretariat."},409);
           revisedNra=current.requested_nra;
@@ -446,6 +471,7 @@ Deno.serve(async (req) => {
         evidence_object_path: evidencePath,
         status: "pending",
       }).select("id,status,calendar_year").single();
+      if (error?.code==="23505")return json(req,{error:"Bukti pembayaran sudah tercatat untuk periode ini."},409);
       if (error) throw error;
       return json(req, { payment: data }, 201);
     }
@@ -519,37 +545,14 @@ Deno.serve(async (req) => {
       if (!paymentId || !["verified", "rejected"].includes(decision)) {
         return json(req, { error: "Keputusan pembayaran tidak valid." }, 400);
       }
-      const { data: payment, error: paymentError } = await db.from("payment_submissions")
-        .select("id,application_id,calendar_year,status")
-        .eq("id", paymentId).single();
-      if (paymentError) throw paymentError;
-      if (payment.status !== "pending") return json(req, { error: "Pembayaran ini sudah diproses." }, 409);
-
-      const { data: updateData, error: updateError } = await db.from("payment_submissions").update({
-        status: decision,
-        treasurer_note: treasurerNote || null,
-        verified_by: user.id,
-        verified_at: new Date().toISOString(),
-      }).eq("id", paymentId).eq("status", "pending").select("id").maybeSingle();
-      if (updateError) throw updateError;
-      if (!updateData) return json(req, { error: "Pembayaran sudah diproses oleh pengurus lain." }, 409);
-
-      if (decision === "verified") {
-        const { data: app, error: appError } = await db.from("applications")
-          .select("member_id").eq("id", payment.application_id).single();
-        if (appError) throw appError;
-        if (app.member_id) {
-          const { error: duesError } = await db.from("annual_membership_dues").upsert({
-            member_id: app.member_id,
-            calendar_year: payment.calendar_year,
-            payment_submission_id: payment.id,
-            verified_at: new Date().toISOString(),
-            verified_by: user.id,
-          }, { onConflict: "member_id,calendar_year", ignoreDuplicates: true });
-          if (duesError) throw duesError;
-        }
+      const {data:outcome,error}=await db.rpc("verify_membership_payment",{
+        p_payment_id:paymentId,p_actor_id:user.id,p_decision:decision,p_note:treasurerNote||null,
+      }).single();
+      if(error){
+        if(error.code==="P0001")return json(req,{error:"Bukti belum tersedia, sudah diproses, atau pengajuan tidak dapat diverifikasi."},409);
+        throw error;
       }
-      await writeAudit(user.id, "verify_payment", "payment_submission", paymentId, { decision });
+      if(!outcome)return json(req,{error:"Keputusan pembayaran belum dapat dikonfirmasi."},409);
       return json(req, { ok: true, status: decision });
     }
 
@@ -567,7 +570,10 @@ Deno.serve(async (req) => {
           p_actor_id: user.id,
           p_duplicate_checked: body.duplicateChecked === true,
         }).single();
-        if (error) throw error;
+        if (error) {
+          if(error.code==="P0001")return json(req,{error:"Pengajuan belum memenuhi syarat persetujuan. Periksa identitas/NRA canonical, duplikasi, status pengajuan dan pembayaran."},409);
+          throw error;
+        }
         return json(req, { ok: true, member: data });
       }
 

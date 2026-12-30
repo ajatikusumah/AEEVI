@@ -88,6 +88,11 @@ function renderQueue(result){
   const dl=tag("dl","admin-details");detail(dl,"NRA pengajuan",app.requested_nra||"Belum ada (anggota baru)");
   if(currentRole!=="treasurer"){detail(dl,"Institusi",app.institution);detail(dl,"Disiplin / kategori",[app.discipline,app.category].filter(Boolean).join(" · "));detail(dl,"Wilayah",[app.city_or_regency,app.province].filter(Boolean).join(", "));detail(dl,"Email",app.email);detail(dl,"WhatsApp",app.whatsapp)}
   card.append(dl);
+  if(role.review&&app.kind==="renewal"&&app.legacy_reference){
+    const ref=app.legacy_reference;
+    const msg=ref.state==="retired"?"NRA yang diajukan sudah dikeluarkan; setelah identitas diperiksa, minta pemohon perbaiki ke NRA canonical "+(ref.canonicalNra||"yang tercatat")+".":ref.state==="unknown"?"NRA belum ditemukan di master; minta pemohon perbaiki atau verifikasi dokumen sumber.":"Master NRA: "+ref.canonicalNra+" · "+ref.canonicalName+(ref.identityReview?" · Identitas dari master masih perlu verifikasi.":" · Cocokkan identitas sebelum menyetujui.");
+    card.append(tag("p","admin-note-box",msg+(ref.state==="retired"&&ref.canonicalName?" Nama master: "+ref.canonicalName:"")));
+  }
   if(app.reviewer_note)card.append(tag("p","admin-note-box","Catatan pengurus: "+app.reviewer_note));
   if(role.payment){const proofs=tag("div","admin-proof-list");proofs.append(tag("h3","","Bukti pembayaran"));if((app.payment_submissions??[]).length){for(const p of app.payment_submissions)proofs.append(paymentBlock(app,p,role))}else proofs.append(tag("p","admin-help","Belum ada bukti pembayaran pada pengajuan ini."));card.append(proofs)}
   const actions=tag("div","admin-actions");
@@ -98,8 +103,9 @@ function renderQueue(result){
   }
   if(role.approve&&decisionStates.has(app.status)){
    const paid=app.payment_state==="verified";
-   const approve=button("Setujui keanggotaan","admin-primary",()=>{let duplicateChecked=false;if(app.possible_duplicate){duplicateChecked=window.confirm("Ada kemungkinan duplikasi atau NRA belum tertaut. Saya sudah mencocokkan identitas dan NRA dengan master anggota. Lanjut?");if(!duplicateChecked)return}if(!window.confirm("Setujui keanggotaan ini? Pembayaran telah terverifikasi dan data sudah diperiksa. NRA baru diterbitkan hanya untuk anggota baru."))return;performAction("review-application",{applicationId:app.id,decision:"approve",duplicateChecked},"Keanggotaan berhasil disetujui.")},!paid);
-   if(!paid){approve.dataset.blocked="true";approve.title="Pembayaran harus terverifikasi terlebih dahulu"}actions.append(approve)
+   const unresolvedNra=app.kind==="renewal"&&app.legacy_reference&&app.legacy_reference.state!=="canonical";
+   const approve=button("Setujui keanggotaan","admin-primary",()=>{let duplicateChecked=false;if(app.possible_duplicate){duplicateChecked=window.confirm("Ada kemungkinan duplikasi atau NRA belum tertaut. Saya sudah mencocokkan identitas dan NRA dengan master anggota. Lanjut?");if(!duplicateChecked)return}if(!window.confirm("Setujui keanggotaan ini? Pembayaran telah terverifikasi dan data sudah diperiksa. NRA baru diterbitkan hanya untuk anggota baru."))return;performAction("review-application",{applicationId:app.id,decision:"approve",duplicateChecked},"Keanggotaan berhasil disetujui.")},!paid||unresolvedNra);
+   if(!paid||unresolvedNra){approve.dataset.blocked="true";approve.title=unresolvedNra?"Perbaiki NRA agar cocok dengan master terlebih dahulu":"Pembayaran harus terverifikasi terlebih dahulu"}actions.append(approve)
   }
   if(actions.childElementCount)card.append(actions);
   queue.append(card);

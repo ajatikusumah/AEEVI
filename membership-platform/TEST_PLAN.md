@@ -39,7 +39,7 @@ Run these checks only in a dedicated non-production Supabase project after apply
 
 ## Data and recovery
 
-- Import only the reviewed primary-name master. Keep the 59 source records marked for review in a manual queue; do not import removed comparison names as member aliases.
+- Import only the reviewed primary-name master. Keep the 54 remaining source records marked for review in a manual queue; do not import removed comparison names as member aliases.
 - Verify the database backup and payment-evidence file backup separately. Test restoration procedures before launch.
 - Confirm export and backup files are stored with access limited to authorized AEEVI administrators.
 
@@ -56,5 +56,11 @@ Run these checks only in a dedicated non-production Supabase project after apply
 - Test a verified linked member with a dummy NRA: profile is prefilled only after ownership authentication, the same NRA is locked, and new-member registration is rejected. No public lookup of NRA or another member's profile. An unlinked renewal is flagged for manual review when exact identity cannot be matched. Existing approved or open application in the selected period rejects a duplicate.
 - Confirm ordinary and extraordinary categories are offered through the standard paid route. Honorary (dues-exempt) and international membership require secretariat/ART-specific handling, not an assumed payment flow.
 - Save profile separately from payment; verify an open submission remains visible after a failed file upload and supports retry. Reject invalid MIME type, file size, missing or future payment date, and existing pending/verified evidence. Verify attachment year derives from application registration window, not upload date.
-- Permit correction and payment evidence for an application in review; existing canonical linked NRA cannot be changed through correction. Use applicant-specific reviewer and treasurer notes, and ensure approved/rejected statuses are clearly distinguished. Profile updates are submitted for review; canonical member profile update policy and master reconciliation belong to the later data stage.
+- Permit correction and payment evidence for an application in review; existing canonical linked NRA cannot be changed through correction. Use applicant-specific reviewer and treasurer notes, and ensure approved/rejected statuses are clearly distinguished. Profile updates are submitted for review. Final approval applies reviewed profile/contact details, retaining canonical name and NRA.
 - Verify only the owner can read the profile, application history, payment notes and card. Sign-out removes private content from view. Digital card only for active linked member with an NRA, with current-period dues status based on verified dues and no fabricated NRA or payment. Test print/save to PDF and mobile form layout.
+
+## Stage 4 results (30 December 2026)
+
+- 31 local SQL checks passed (including two baseline defect reproductions), followed by 19 Edge-to-local-Postgres integration scenarios passed using synthetic accounts and an isolated database. Verified canonical/retired NRA, correction, allocation, payments, role isolation, duplicate admission, export, card-ready state and same-year dues protection.
+- Production migration removes direct browser writes; existing 237 inactive/unlinked NRAs and 48 retired NRAs remain unchanged. No live dummy users, applications, evidence or dues created; January remains disabled.
+- Remaining UAT: real email magic-link delivery using approved staging accounts; binary PDF/JPEG/PNG upload and download; signed URL expiry; printing the card from the authenticated page; browser sign-out; simultaneous live requests; separate secretariat and treasurer accounts. Do not mark launch-ready before these pass.

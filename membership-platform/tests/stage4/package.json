@@ -1,0 +1,12 @@
+{
+  "name": "aeevi-membership-stage4-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node db-test.mjs && node api-integration.mjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "xlsx": "0.18.5"
+  }
+}
