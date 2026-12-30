@@ -48,3 +48,25 @@
 .admin-footer{border-top:4px solid #A8D89C}
 }
 @media screen and (max-width:620px){.admin-brand{width:134px;padding:7px 9px}.admin-heading{padding:16px}.admin-intro{border-left-width:4px}}
+
+/* Bottle-green accents, retaining distinct amber and red status semantics. */
+@media screen {
+.admin-page{--a-green:#11543B}
+.admin-stripe{background:linear-gradient(90deg,#306C9C 58%,#606C9C 58% 82%,#11543B 82%)}
+.admin-badge{background:#11543B;color:#fff;border-color:#3B8161}
+.admin-intro,.admin-heading{border-left-color:#11543B}
+.admin-intro .admin-kicker,.admin-heading .admin-kicker{color:#F1F7F3}
+.admin-nav a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}
+.admin-login-card{border-top-color:#11543B}
+.admin-heading .admin-primary{background:#11543B;border-color:#3B8161;color:#fff}
+.admin-heading .admin-primary:hover{background:#0B3C2A}
+.admin-notice.open{background:#11543B;color:#fff;border-color:#0B3C2A}
+.admin-stat:first-child{border-top-color:#11543B}
+.admin-stat.good{background:#11543B;border-color:#11543B;border-top-color:#0B3C2A}
+.admin-stat.good .stat-value,.admin-stat.good .stat-label,.admin-stat.good small{color:#fff}
+.admin-pill.good{background:#11543B;color:#fff}
+.admin-page button:focus-visible,.admin-page a:focus-visible,.admin-page input:focus-visible,.admin-page select:focus-visible,.admin-page summary:focus-visible{outline-color:#11543B}
+.admin-stat.good button:focus-visible,.admin-stat:first-child button:focus-visible,.admin-heading button:focus-visible,.admin-header a:focus-visible,.admin-footer a:focus-visible{outline-color:#fff}
+.admin-page .form-message.success{color:#11543B}
+.admin-footer{border-top-color:#11543B}.admin-footer a{color:#F1F7F3}
+}

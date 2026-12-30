@@ -41,3 +41,25 @@
 .mp-footer{background:#183B56;border-top:4px solid #A8D89C}
 }
 @media screen and (max-width:560px){.mp-brand{width:134px;padding:7px 9px}.mp-account{padding:16px}.mp-hero{border-left-width:4px}}
+
+/* Bottle-green accents, preserving all print rules and behavioural selectors. */
+@media screen {
+.member-portal{--mp-green:#11543B}
+.mp-stripe{background:linear-gradient(90deg,#306C9C 58%,#606C9C 58% 82%,#11543B 82%)}
+.mp-badge{background:#11543B;color:#fff;border-color:#3B8161}
+.mp-hero{border-left-color:#11543B}
+.mp-hero .mp-kicker,.mp-window .mp-kicker{color:#F1F7F3}
+.mp-window{border-top-color:#11543B}
+.mp-header nav a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}
+.mp-login{border-top-color:#11543B}
+.mp-steps li:last-child:before{background:#11543B;color:#fff}
+.mp-note{background:#11543B;color:#fff;border-left-color:#0B3C2A}
+.mp-note a,.mp-card .mp-note a,.mp-case .mp-note a{color:#fff;text-decoration:underline}
+.mp-note strong{color:#fff}
+.mp-account{border-left-color:#11543B}
+.mp-account .mp-kicker{color:#F1F7F3}
+.mp-summary-grid .mp-card:nth-child(2){border-top-color:#11543B}
+.mp-pill.good,.mp-track li.done{background:#11543B;color:#fff;border-color:#0B3C2A}
+.mp-header a:focus-visible,.mp-account button:focus-visible,.mp-footer a:focus-visible{outline-color:#fff}
+.mp-footer{border-top-color:#11543B}.mp-footer a{color:#F1F7F3}
+}
