@@ -17,6 +17,17 @@ document.querySelectorAll('.main-nav, .site-footer .footer-column').forEach(grou
   else if (activities && /Kegiatan/i.test(activities.textContent)) activities.textContent = 'Kegiatan & CPD';
 });
 const currentPage = document.body.dataset.page || pageName(window.location.href);
+// Route member calls-to-action through the public membership information page.
+document.querySelectorAll('.site-header .nav-cta').forEach(link => {
+  if (currentPage === 'membership') {
+    link.href = '#layanan-anggota';
+  } else if (/gabungAEEVI|membership\.html/i.test(link.getAttribute('href') || '')) {
+    link.href = 'membership.html#layanan-anggota';
+  }
+  if (currentPage === 'membership' || /gabungAEEVI|membership\.html/i.test(link.getAttribute('href') || '')) {
+    link.innerHTML = 'Portal Anggota <span aria-hidden="true">↗</span>';
+  }
+});
 document.querySelectorAll('.main-nav a').forEach((link) => {
   link.classList.toggle('active', pageName(link.href) === currentPage);
 });
