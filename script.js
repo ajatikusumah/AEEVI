@@ -6,6 +6,14 @@ const pageName = (href) => {
   return (url.pathname.split('/').pop() || 'index.html').replace('.html', '') || 'index';
 };
 
+// Consolidate the former Activities and CPD navigation while preserving legacy page links.
+document.querySelectorAll('.main-nav, .site-footer .footer-column').forEach(group => {
+  const links = [...group.querySelectorAll('a')];
+  const activities = links.find(link => pageName(link.href) === 'activities');
+  const cpd = links.find(link => pageName(link.href) === 'cpd');
+  if (activities && cpd) { activities.textContent = 'Kegiatan & CPD'; cpd.remove(); }
+  else if (activities && /Kegiatan/i.test(activities.textContent)) activities.textContent = 'Kegiatan & CPD';
+});
 const currentPage = document.body.dataset.page || pageName(window.location.href);
 document.querySelectorAll('.main-nav a').forEach((link) => {
   link.classList.toggle('active', pageName(link.href) === currentPage);
@@ -103,3 +111,17 @@ if (carousel) {
   document.addEventListener('visibilitychange', () => document.hidden ? stop() : play());
   play();
 }
+
+// Support deep links into older collapsed activity archives.
+function expandActivityTarget() {
+  if (document.body.dataset.page !== 'activities' || !location.hash) return;
+  const key = location.hash.slice(1);
+  let id;
+  try { id = decodeURIComponent(key); } catch { return; }
+  const target = document.getElementById(id);
+  if (!target) return;
+  let parent = target.closest('details.event-year');
+  if (parent && !parent.open) { parent.open = true; requestAnimationFrame(() => target.scrollIntoView({block:'start'})); }
+}
+expandActivityTarget();
+window.addEventListener('hashchange', expandActivityTarget);
