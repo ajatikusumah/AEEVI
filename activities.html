@@ -3,93 +3,104 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Kalender dan arsip kegiatan Asosiasi Epidemiologi dan Ekonomi Veteriner Indonesia (AEEVI), 2023–2026." />
-    <title>Kegiatan &amp; Kalender — AEEVI</title>
+    <meta name="description" content="Agenda kegiatan, Continuing Professional Development, materi, sertifikat, berita dan arsip kegiatan AEEVI." />
+    <title>Kegiatan &amp; CPD — AEEVI</title>
     <link rel="icon" type="image/png" href="assets/aeevi-favicon.png" />
     <link rel="stylesheet" href="styles.css" />
-  </head>
-  <body id="top" data-page="activities">
+  <style>/* Kegiatan & CPD: one entry point, verified agenda, preserved archive. */
+.cpd-hub .hub-hero{padding:clamp(42px,6vw,70px) 0;background:linear-gradient(120deg,#284c7a,#142d55 76%);color:white}
+.cpd-hub .hub-hero .eyebrow{color:#dce8fa}.cpd-hub .hub-hero h1{color:white;font-size:clamp(2.6rem,5.5vw,4.6rem);line-height:1.05;max-width:900px}
+.cpd-hub .hub-hero p:not(.eyebrow){max-width:670px;color:#d8e6f5;font-size:1rem;line-height:1.65;margin:18px 0 0}
+.cpd-hub .hub-jump{background:#fff;border-bottom:1px solid var(--line)}
+.cpd-hub .hub-jump .container{display:flex;flex-wrap:wrap;gap:0}
+.cpd-hub .hub-jump a{padding:14px 16px;min-height:46px;display:inline-flex;align-items:center;color:var(--navy);font-weight:800;font-size:.8rem;border-right:1px solid var(--line)}
+.cpd-hub .hub-jump a:hover{background:#edf3fa}.cpd-hub .hub-section{padding:clamp(38px,4.8vw,68px) 0;scroll-margin-top:110px}
+.cpd-hub .hub-cap{margin:0 0 7px;color:var(--red-dark);font-size:11px;text-transform:uppercase;letter-spacing:.13em;font-weight:800}
+.cpd-hub .hub-head{display:flex;align-items:end;justify-content:space-between;gap:24px;margin-bottom:24px}
+.cpd-hub .hub-head h2{color:var(--navy);font-size:clamp(1.8rem,3vw,2.8rem);line-height:1.12}
+.cpd-hub .hub-head > p{font-size:.88rem;max-width:440px;color:#59677b;margin:0}
+.cpd-hub .hub-link{color:var(--blue-dark);font-size:.83rem;font-weight:800;text-decoration:underline;text-underline-offset:4px;display:inline-flex;align-items:center;min-height:36px}
+.cpd-hub .hub-link:hover{color:var(--red-dark)}
+.cpd-hub .hub-next{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);border:1px solid var(--line);background:#fff}
+.cpd-hub .hub-next h3{color:var(--navy);font-size:1.3rem;line-height:1.25}.cpd-hub .hub-next p:not(.hub-cap){font-size:.9rem;color:#526276;line-height:1.6;margin:12px 0}
+.cpd-hub .hub-next > div{padding:24px 28px}.cpd-hub .hub-next > div:last-child{background:#edf3fa;border-left:1px solid var(--line)}
+.cpd-hub .hub-program-grid,.cpd-hub .hub-resource-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.cpd-hub .hub-program,.cpd-hub .hub-resource{background:#fff;border:1px solid var(--line);padding:23px;display:flex;flex-direction:column;align-items:flex-start}
+.cpd-hub .hub-program h3,.cpd-hub .hub-resource h3{color:var(--navy);font-size:1.2rem;line-height:1.3;margin:9px 0 10px}
+.cpd-hub .hub-program p,.cpd-hub .hub-resource p{color:#59677b;font-size:.88rem;line-height:1.6;margin:0 0 12px}
+.cpd-hub .hub-program .hub-link,.cpd-hub .hub-resource .hub-link{margin-top:auto}
+.cpd-hub .hub-pill{font-size:.69rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--blue-dark);background:#edf3fa;padding:5px 9px;border-radius:4px}
+.cpd-hub .hub-source{padding:14px 16px;margin-top:18px;background:#edf3fa;border-left:3px solid var(--blue-dark);font-size:.83rem;color:#445670}
+.cpd-hub .news-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.cpd-hub .news-card{min-height:0;padding:20px}.cpd-hub .news-card h3{margin-top:14px;font-size:1.12rem}.cpd-hub .news-card p{margin-bottom:12px}.cpd-hub .news-card:not(.news-card-featured) .news-card-meta{color:var(--red-dark)}
+.cpd-hub .event-year{background:white;border:1px solid var(--line);margin:12px 0;scroll-margin-top:112px}.cpd-hub .event-year summary{cursor:pointer;padding:14px 20px;color:var(--navy);font-size:1.28rem;font-weight:800;min-height:52px;list-style:disclosure-closed}.cpd-hub .event-year[open] summary{list-style:disclosure-open}.cpd-hub .event-year summary small{color:#59677b;font-weight:500;font-size:.82rem;margin-left:10px}.cpd-hub .event-year summary:hover{background:#f1f5fa}.cpd-hub .event-year .calendar-events{padding:0 15px 12px}.cpd-hub .calendar-event{scroll-margin-top:120px}
+.cpd-hub .hub-note{font-size:.82rem;color:#59677b;margin:0 0 18px}
+.cpd-hub a:focus-visible,.cpd-hub button:focus-visible,.cpd-hub summary:focus-visible{outline:3px solid #ae3030;outline-offset:3px}
+@media(max-width:760px){.cpd-hub .hub-jump a{font-size:.74rem;padding:10px}.cpd-hub .hub-head{align-items:flex-start;flex-direction:column;gap:10px;margin-bottom:19px}.cpd-hub .hub-next,.cpd-hub .hub-program-grid,.cpd-hub .hub-resource-grid,.cpd-hub .news-grid{grid-template-columns:1fr}.cpd-hub .hub-next > div{padding:20px}.cpd-hub .hub-next > div:last-child{border-left:0;border-top:1px solid var(--line)}.cpd-hub .hub-section{padding:36px 0}.cpd-hub .hub-program,.cpd-hub .hub-resource{padding:20px}.cpd-hub .event-year .calendar-events{padding:0 6px 7px}.cpd-hub .event-year summary{padding:13px 15px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head>
+  <body id="top" data-page="activities" class="cpd-hub">
     <header class="site-header">
       <div class="top-line"></div>
       <div class="container nav-wrap">
         <a class="brand" href="index.html" aria-label="AEEVI beranda"><img src="assets/aeevi-logo-cropped.png" alt="Logo AEEVI" /></a>
         <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav" aria-label="Buka menu"><span></span><span></span><span></span></button>
         <nav class="main-nav" id="main-nav" aria-label="Navigasi utama">
-          <a href="index.html">Beranda</a><a href="about.html">Tentang AEEVI</a><a href="activities.html">Kegiatan &amp; Berita</a><a href="cpd.html">CPD</a><a href="publications.html">Publikasi</a><a href="membership.html">Keanggotaan</a><a href="contact.html">Kontak</a>
+          <a href="index.html">Beranda</a><a href="about.html">Tentang AEEVI</a><a href="activities.html">Kegiatan &amp; CPD</a><a href="publications.html">Publikasi</a><a href="membership.html">Keanggotaan</a><a href="contact.html">Kontak</a>
         </nav>
         <a class="nav-cta" href="membership.html">Gabung AEEVI <span>↗</span></a>
       </div>
     </header>
-    <main>
-      <section class="inner-hero inner-hero-red">
-        <div class="inner-hero-orbit"></div>
-        <div class="container inner-hero-content reveal">
-          <p class="eyebrow"><span class="eyebrow-mark">AGENDA</span> Kegiatan &amp; Berita</p>
-          <h1>Kalender kegiatan AEEVI.</h1>
-          <p>Arsip kegiatan dan agenda organisasi yang tercantum dalam laporan pertanggungjawaban pengurus masa bakti 2023–2026.</p>
-        </div>
-        <div class="inner-hero-arrow">↗</div>
-      </section>
-
-      <section class="section-pad section-white news-section" id="berita-kegiatan">
-        <div class="container">
-          <div class="section-heading reveal">
-            <div><p class="eyebrow"><span class="eyebrow-mark">BERITA</span> Kegiatan AEEVI</p><h2>Berita dan dokumentasi kegiatan.</h2></div>
-            <p>Ringkasan kegiatan terbaru yang tercatat dalam Laporan Pertanggungjawaban Pengurus AEEVI 2023–2026.</p>
-          </div>
-          <div class="news-archive-note reveal">Berita berikut merangkum judul, waktu, dan dokumentasi yang disebut dalam laporan. Ringkasan tidak menambahkan hasil kegiatan yang tidak dirinci di dalamnya.</div>
-          <div class="news-grid">
-            <article class="news-card news-card-featured reveal">
+    <main id="main-content" tabindex="-1">
+<section class="hub-hero"><div class="container"><p class="eyebrow">KOMPETENSI · KOLABORASI · PEMBELAJARAN</p><h1>Kegiatan &amp; CPD AEEVI.</h1><p>Temukan agenda AEEVI, pengalaman belajar profesional, kegiatan ilmiah, arsip dokumentasi, serta informasi materi dan sertifikat.</p></div></section>
+<nav class="hub-jump" aria-label="Navigasi Kegiatan &amp; CPD"><div class="container"><a href="#agenda">Agenda mendatang</a><a href="#cpd">Program CPD</a><a href="#materi-sertifikat">Materi &amp; sertifikat</a><a href="#berita-kegiatan">Berita</a><a href="#arsip">Arsip kegiatan</a></div></nav>
+<section class="hub-section section-white" id="agenda"><div class="container"><div class="hub-head"><div><p class="hub-cap">Agenda</p><h2>Agenda mendatang</h2></div><p>Jadwal dan pendaftaran ditampilkan setelah kegiatan dikonfirmasi.</p></div><div class="hub-next"><div><p class="hub-cap">Status agenda</p><h3>Belum ada jadwal baru yang diumumkan.</h3><p>Informasi tanggal, topik, narasumber dan registrasi akan tersedia melalui kanal resmi AEEVI setelah penetapan agenda.</p><a class="hub-link" href="contact.html">Hubungi sekretariat ↗</a></div><div><p class="hub-cap">Kegiatan sebelumnya</p><h3>Jelajahi pengalaman belajar AEEVI.</h3><p>Pelatihan analisis data, webinar epidemiologi, dan forum ilmiah terdokumentasi di arsip kegiatan 2023–2026.</p><a class="hub-link" href="#arsip">Lihat arsip kegiatan ↓</a></div></div></div></section>
+<section class="hub-section section-tint" id="cpd"><div class="container"><div class="hub-head"><div><p class="hub-cap">Continuing Professional Development</p><h2>Belajar terus. Berbagi lebih luas.</h2></div><p>Pengembangan profesional berkelanjutan dalam epidemiologi dan ekonomi veteriner bagi anggota serta jejaring AEEVI.</p></div><div class="hub-program-grid">
+<article class="hub-program" id="webinar"><span class="hub-pill">Webinar &amp; forum ilmiah</span><h3>Diskusi berbasis bukti</h3><p>Seminar, webinar, diskusi kasus dan journal club menjadi format pembelajaran serta pertukaran pengetahuan.</p><a class="hub-link" href="#arsip">Telusuri kegiatan ilmiah ↓</a></article>
+<article class="hub-program" id="pelatihan"><span class="hub-pill">Pelatihan &amp; workshop</span><h3>Penguatan kompetensi</h3><p>Pelatihan dan kegiatan praktik untuk mengembangkan keterampilan epidemiologi, analisis data, surveilans dan ekonomi veteriner. Ketentuan peserta mengikuti masing-masing kegiatan.</p><a class="hub-link" href="#event-data-batch2-2026">Lihat contoh pelatihan ↗</a></article>
+<article class="hub-program" id="layanan-anggota"><span class="hub-pill">Anggota &amp; jenjang keahlian</span><h3>Pengembangan profesi</h3><p>Informasi keanggotaan dan ketentuan jenjang keahlian dapat dirujuk pada ART AEEVI. Kegiatan yang memenuhi ketentuan Sertifikat CPD akan diinformasikan sesuai pengumuman resmi.</p><a class="hub-link" href="art-2026.html#bab-vi">Baca ART Bab VI ↗</a><a class="hub-link" href="membership.html">Layanan anggota ↗</a></article>
+</div><div class="hub-source">Punya usulan topik CPD atau ingin berkontribusi sebagai narasumber? <a class="hub-link" href="contact.html">Hubungi sekretariat AEEVI ↗</a></div></div></section>
+<section class="hub-section section-white" id="materi-sertifikat"><div class="container"><div class="hub-head"><div><p class="hub-cap">Learning resources</p><h2>Materi, rekaman &amp; sertifikat</h2></div><p>Sumber pembelajaran dipisahkan dari agenda supaya lebih mudah ditemukan.</p></div><div class="hub-resource-grid">
+<article class="hub-resource"><span class="hub-pill">Bacaan</span><h3>Materi pembelajaran</h3><p>Telusuri artikel, ringkasan bukti, dan publikasi AEEVI. Materi khusus pelatihan akan ditautkan apabila telah disetujui untuk dibagikan.</p><a class="hub-link" href="publications.html">Knowledge Hub ↗</a></article>
+<article class="hub-resource"><span class="hub-pill">Rekaman</span><h3>Rekaman kegiatan</h3><p>Belum ada tautan rekaman yang dikonfirmasi untuk publikasi di halaman ini. Informasi akses mengikuti ketentuan setiap kegiatan.</p><a class="hub-link" href="contact.html">Tanyakan akses rekaman ↗</a></article>
+<article class="hub-resource"><span class="hub-pill">Sertifikat</span><h3>Informasi sertifikat</h3><p>Untuk informasi sertifikat keikutsertaan kegiatan atau koreksi identitas peserta, hubungi sekretariat dengan menyertakan nama kegiatan dan tanggalnya.</p><a class="hub-link" href="contact.html">Hubungi sekretariat ↗</a></article>
+</div></div></section>
+<section class="hub-section section-tint" id="berita-kegiatan"><div class="container"><div class="hub-head"><div><p class="hub-cap">Berita &amp; dokumentasi</p><h2>Kabar kegiatan AEEVI</h2></div><p>Ringkasan kegiatan dari LPJ Pengurus AEEVI 2023–2026.</p></div><div class="news-grid"><article class="news-card news-card-featured">
               <div class="news-card-meta"><time datetime="2026-09-26">26 September 2026</time><span>MUNAS</span></div>
               <h3>MUNAS AEEVI membahas pertanggungjawaban dan arah organisasi</h3>
               <p>Laporan pengurus masa bakti 2023–2026 memuat arah strategis, catatan kegiatan, serta laporan keuangan yang disampaikan dalam rangkaian Musyawarah Nasional AEEVI.</p>
               <a href="#event-munas-2026">Lihat di kalender <span>↗</span></a>
             </article>
-            <article class="news-card reveal reveal-delay">
+<article class="news-card">
               <div class="news-card-meta"><time datetime="2026-08-08">8 dan 15 Agustus 2026</time><span>PELATIHAN</span></div>
               <h3>Pelatihan Analisis dan Visualisasi Data Kesehatan Hewan — Batch 2</h3>
               <p>Laporan mencatat dua sesi pelatihan daring dengan materi RStudio dan QGIS.</p>
               <a href="#event-data-batch2-2026">Lihat di kalender <span>↗</span></a>
             </article>
-            <article class="news-card reveal">
+<article class="news-card">
               <div class="news-card-meta"><time datetime="2026-07-04">4 Juli 2026</time><span>WEBINAR</span></div>
               <h3>Webinar AEEVI mengangkat SFTS dan kesiapsiagaan Indonesia</h3>
               <p>Webinar membahas Severe Fever with Thrombocytopenia Syndrome sebagai ancaman zoonosis tular vektor di Asia, dengan perspektif One Health untuk kesiapsiagaan Indonesia.</p>
               <a href="#event-sfts-2026">Lihat di kalender <span>↗</span></a>
             </article>
-            <article class="news-card reveal reveal-delay">
+<article class="news-card">
               <div class="news-card-meta"><time datetime="2026-06-06">6 dan 13 Juni 2026</time><span>PELATIHAN</span></div>
               <h3>Pelatihan Analisis dan Visualisasi Data Kesehatan Hewan — Batch 1</h3>
               <p>Pelatihan daring dua sesi ini tercatat dalam laporan kegiatan AEEVI 2023–2026.</p>
               <a href="#event-data-batch1-2026">Lihat di kalender <span>↗</span></a>
             </article>
-            <article class="news-card reveal">
+<article class="news-card">
               <div class="news-card-meta"><time datetime="2026-01-31">31 Januari 2026</time><span>WEBINAR</span></div>
               <h3>Peranan epidemiologi dalam pengendalian PMK</h3>
               <p>Webinar membahas peranan epidemiologi dalam metode Progressive Control Pathway for Foot and Mouth Disease (PCP-FMD).</p>
               <a href="#event-pcp-fmd-2026">Lihat di kalender <span>↗</span></a>
             </article>
-            <article class="news-card reveal reveal-delay">
+<article class="news-card">
               <div class="news-card-meta"><time datetime="2025-04-17">17 April 2025</time><span>KAMPANYE</span></div>
               <h3>Kampanye anti perdagangan dan lalu lintas ilegal</h3>
               <p>Laporan mencatat webinar dan pencanangan kampanye kolaboratif bersama IDHKI dan FAO.</p>
               <a href="#event-campaign-2025">Lihat di kalender <span>↗</span></a>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section class="section-pad section-white">
-        <div class="container">
-          <div class="section-heading reveal">
-            <div><p class="eyebrow"><span class="eyebrow-mark">2023–2026</span> Arsip kalender</p><h2>Agenda dan kegiatan AEEVI.</h2></div>
-            <p>Daftar ini mengikuti tanggal dan uraian dalam laporan. Tanggal yang tidak dicantumkan di laporan tetap ditampilkan sebagaimana adanya.</p>
-          </div>
-
-          <div class="calendar-archive">
-            <section class="calendar-year reveal" aria-labelledby="calendar-2026">
-              <div class="calendar-year-heading"><span>2026</span><h3 id="calendar-2026">Kegiatan tahun 2026</h3></div>
-              <div class="calendar-events">
+            </article></div><p class="hub-note" style="margin-top:16px">Ringkasan berdasarkan laporan kegiatan; tidak menambahkan hasil yang tidak tercatat.</p></div></section>
+<section class="hub-section section-white" id="arsip"><div class="container"><div class="hub-head"><div><p class="hub-cap">Kalender historis</p><h2>Arsip kegiatan 2023–2026</h2></div><p>22 kegiatan tercatat dalam LPJ; buka tahun untuk melihat rincian.</p></div><details class="event-year" open id="calendar-2026"><summary><span>2026</span><small>6 kegiatan</small></summary><div class="calendar-events">
                 <article class="calendar-event calendar-event-featured" id="event-munas-2026"><time datetime="2026-09-26"><span>26</span><small>SEP</small><small>2026</small></time><div><span class="calendar-event-type">MUSYAWARAH NASIONAL</span><h4>Musyawarah Nasional AEEVI</h4><p>Sabtu, 26 September 2026 · 09.00–12.00 WIB · Sekolah Bisnis IPB dan Zoom Meeting.</p></div></article>
                 <article class="calendar-event" id="event-data-batch2-2026"><time datetime="2026-08-08"><span>08 &amp; 15</span><small>AGU</small><small>2026</small></time><div><span class="calendar-event-type">PELATIHAN DARING</span><h4>Pelatihan Analisis dan Visualisasi Data Kesehatan Hewan — Batch 2</h4><p>Pelatihan daring dengan materi RStudio dan QGIS.</p></div></article>
                 <article class="calendar-event" id="event-sfts-2026"><time datetime="2026-07-04"><span>04</span><small>JUL</small><small>2026</small></time><div><span class="calendar-event-type">WEBINAR</span><h4>Severe Fever with Thrombocytopenia Syndrome (SFTS): Ancaman Zoonosis Tular Vektor yang Mengintai Asia</h4><p>Kesiapsiagaan Indonesia dalam perspektif One Health.</p></div></article>
@@ -97,11 +108,8 @@
                 <article class="calendar-event" id="event-pcp-fmd-2026"><time datetime="2026-01-31"><span>31</span><small>JAN</small><small>2026</small></time><div><span class="calendar-event-type">WEBINAR · ZOOM</span><h4>Peranan Epidemiologi dalam Metode Progressive Control Pathway for Foot and Mouth Disease (PCP-FMD)</h4><p>Webinar AEEVI.</p></div></article>
                 <article class="calendar-event"><time><span>AWAL</span><small>2026</small></time><div><span class="calendar-event-type">RAPAT SEKRETARIAT</span><h4>Rapat Sekretariat AEEVI dan penetapan rencana kerja 2026</h4><p>Laporan mencantumkan periode awal 2026 tanpa tanggal khusus.</p></div></article>
               </div>
-            </section>
-
-            <section class="calendar-year reveal" aria-labelledby="calendar-2025">
-              <div class="calendar-year-heading"><span>2025</span><h3 id="calendar-2025">Kegiatan tahun 2025</h3></div>
-              <div class="calendar-events">
+            </details>
+<details class="event-year" id="calendar-2025"><summary><span>2025</span><small>6 kegiatan</small></summary><div class="calendar-events">
                 <article class="calendar-event" id="event-campaign-2025"><time datetime="2025-04-17"><span>17</span><small>APR</small><small>2025</small></time><div><span class="calendar-event-type">WEBINAR</span><h4>Webinar dan pencanangan kampanye anti perdagangan dan lalu lintas ilegal</h4><p>Kegiatan kolaboratif AEEVI, IDHKI, dan FAO.</p></div></article>
                 <article class="calendar-event"><time datetime="2025-02-26"><span>26</span><small>FEB</small><small>2025</small></time><div><span class="calendar-event-type">PERTEMUAN</span><h4>Refreshment Training Kolaborasi Pencegahan Zoonosis dengan Pendekatan One Health</h4><p>Pertemuan bersama Dinas Kesehatan Kabupaten Ketapang.</p></div></article>
                 <article class="calendar-event"><time datetime="2025-02-08"><span>08</span><small>FEB</small><small>2025</small></time><div><span class="calendar-event-type">SEMINAR ILMIAH · ZOOM</span><h4>Seminar Serial #1 AEEVI: Melacak Sumber Wabah PMK di Indonesia</h4><p>Seminar ilmiah daring.</p></div></article>
@@ -109,11 +117,8 @@
                 <article class="calendar-event"><time datetime="2025-01-11"><span>11</span><small>JAN</small><small>2025</small></time><div><span class="calendar-event-type">KEGIATAN PDHI</span><h4>HUT PDHI ke-72</h4><p>Partisipasi dalam acara HUT PDHI.</p></div></article>
                 <article class="calendar-event"><time datetime="2025-01-04"><span>04</span><small>JAN</small><small>2025</small></time><div><span class="calendar-event-type">PERTEMUAN INTERNAL</span><h4>Rapat Tatap Muka AEEVI awal tahun</h4><p>Pertemuan AEEVI–Centras.</p></div></article>
               </div>
-            </section>
-
-            <section class="calendar-year reveal" aria-labelledby="calendar-2024">
-              <div class="calendar-year-heading"><span>2024</span><h3 id="calendar-2024">Kegiatan tahun 2024</h3></div>
-              <div class="calendar-events">
+            </details>
+<details class="event-year" id="calendar-2024"><summary><span>2024</span><small>6 kegiatan</small></summary><div class="calendar-events">
                 <article class="calendar-event"><time datetime="2024-07-18"><span>18</span><small>JUL</small><small>2024</small></time><div><span class="calendar-event-type">SIDE EVENT KIVNAS</span><h4>Strategi Cerdas Melawan Salmonella</h4><p>Seminar luring di Jakarta Convention Center.</p></div></article>
                 <article class="calendar-event"><time datetime="2024-05-15"><span>15</span><small>MEI</small><small>2024</small></time><div><span class="calendar-event-type">WEBINAR · ZOOM</span><h4>HPAI clade 2.3.4.4b pada sapi perah dan potensi pandemi global</h4><p>Webinar AEEVI.</p></div></article>
                 <article class="calendar-event"><time datetime="2024-05-04"><span>04</span><small>MEI</small><small>2024</small></time><div><span class="calendar-event-type">PERTEMUAN INTERNAL</span><h4>Halalbihalal dan Rapat Pengurus AEEVI</h4><p>Pertemuan anggota dan pengurus.</p></div></article>
@@ -121,29 +126,22 @@
                 <article class="calendar-event"><time datetime="2024-01-20"><span>20</span><small>JAN</small><small>2024</small></time><div><span class="calendar-event-type">RAPAT PROGRAM</span><h4>Rapat Program Webinar AEEVI</h4><p>Pembahasan program webinar.</p></div></article>
                 <article class="calendar-event"><time datetime="2024-01-13"><span>13</span><small>JAN</small><small>2024</small></time><div><span class="calendar-event-type">RAPAT PENGURUS</span><h4>Rapat Pengurus AEEVI</h4><p>Pertemuan pengurus.</p></div></article>
               </div>
-            </section>
-
-            <section class="calendar-year reveal" aria-labelledby="calendar-2023">
-              <div class="calendar-year-heading"><span>2023</span><h3 id="calendar-2023">Kegiatan tahun 2023</h3></div>
-              <div class="calendar-events">
+            </details>
+<details class="event-year" id="calendar-2023"><summary><span>2023</span><small>4 kegiatan</small></summary><div class="calendar-events">
                 <article class="calendar-event"><time datetime="2023-12-20"><span>20–22</span><small>DES</small><small>2023</small></time><div><span class="calendar-event-type">WORKSHOP</span><h4>Surveilans Berbasis Masyarakat dan Surveilans Berbasis Laboratorium</h4><p>Workshop penyelenggaraan pelatihan.</p></div></article>
                 <article class="calendar-event"><time datetime="2023-11-17"><span>17</span><small>NOV</small><small>2023</small></time><div><span class="calendar-event-type">LOKAKARYA</span><h4>Simulasi Kajian Pemodelan PMK di NTB</h4><p>Lokakarya bersama Direktorat Jenderal Peternakan dan Kesehatan Hewan.</p></div></article>
                 <article class="calendar-event"><time datetime="2023-10-14"><span>14</span><small>OKT</small><small>2023</small></time><div><span class="calendar-event-type">RAPAT PENGURUS</span><h4>Rapat Pengurus Pertama AEEVI 2023–2026</h4><p>Rapat pengurus secara daring.</p></div></article>
                 <article class="calendar-event"><time datetime="2023-09-23"><span>23</span><small>SEP</small><small>2023</small></time><div><span class="calendar-event-type">MUSYAWARAH NASIONAL</span><h4>Musyawarah Nasional IV AEEVI</h4><p>MUNAS IV dilaksanakan secara daring.</p></div></article>
               </div>
-            </section>
-          </div>
-          <p class="calendar-source-note">Sumber: Laporan Pertanggungjawaban Pengurus AEEVI Masa Bakti 2023–2026. Kegiatan yang tidak memiliki tanggal lengkap pada laporan ditandai dengan keterangan periode.</p>
-        </div>
-      </section>
-    </main>
+            </details><p class="calendar-source-note">Sumber: Laporan Pertanggungjawaban Pengurus AEEVI Masa Bakti 2023–2026. Kegiatan yang tidak memiliki tanggal lengkap pada laporan ditandai dengan keterangan periode.</p></div></section>
+</main>
     <footer class="site-footer">
       <div class="container footer-top">
         <div class="footer-brand"><img src="assets/aeevi-logo-cropped.png" alt="Logo AEEVI" /><p>Asosiasi Epidemiologi dan Ekonomi Veteriner Indonesia</p></div>
-        <div class="footer-column"><span class="footer-label">Navigasi</span><a href="about.html">Tentang AEEVI</a><a href="activities.html">Kegiatan &amp; Berita</a><a href="cpd.html">CPD</a><a href="publications.html">Publikasi</a><a href="membership.html">Keanggotaan</a><a href="contact.html">Kontak</a></div>
+        <div class="footer-column"><span class="footer-label">Navigasi</span><a href="about.html">Tentang AEEVI</a><a href="activities.html">Kegiatan &amp; CPD</a><a href="publications.html">Publikasi</a><a href="membership.html">Keanggotaan</a><a href="contact.html">Kontak</a></div>
         <div class="footer-column"><span class="footer-label">Sekretariat</span><p>Pertanyaan organisasi dan keanggotaan.</p><a class="footer-address" href="https://maps.app.goo.gl/EKnaxmg4rHZ9SMiq9" target="_blank" rel="noreferrer">Lihat alamat sekretariat ↗</a><a class="footer-email" href="mailto:aeevi.indonesia@gmail.com">aeevi.indonesia@gmail.com ↗</a><a class="footer-social" href="https://www.instagram.com/aeevi.id/" target="_blank" rel="noreferrer">Instagram @aeevi.id ↗</a></div>
       </div>
-      <div class="container footer-bottom"><span>© <span id="current-year"></span> AEEVI. Semua hak dilindungi.</span><span>Website profil organisasi</span><a href="#top">Kembali ke atas ↑</a></div>
+      <div class="container footer-bottom"><span>© <span id="current-year"></span> AEEVI. Semua hak dilindungi.</span><span>Website resmi AEEVI</span><a href="#top">Kembali ke atas ↑</a></div>
     </footer>
     <script src="script.js"></script>
   </body>
