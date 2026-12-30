@@ -668,3 +668,28 @@ img { max-width: 100%; }
 .site-footer { background:#142f46; border-top:4px solid var(--brand-blue); }
 .footer-address,.footer-email { color:#b8e1ad!important; }
 .article-content .source-note,.document-note { border-color:#b9d1b5; }
+
+/* Brisk red accent for public AEEVI pages; the logo artwork and status colors stay intact. */
+:root{--red:#D21F2B;--red-dark:#A61925;--red-accessible:#D21F2B;--red-soft:#FBE9EA}
+@media screen{
+.site-header .top-line{height:5px;background:linear-gradient(90deg,var(--brand-blue) 0 59%,var(--brand-indigo) 59% 83%,var(--red) 83% 100%)}
+.site-header .nav-cta{background:var(--red);color:#fff}.site-header .nav-cta:hover{background:var(--red-dark)}
+.site-header .main-nav a::after,.site-header .main-nav a[aria-current]::after{background:var(--red)}
+.inner-hero-red{background:var(--red-soft)}
+.inner-hero-navy .eyebrow-mark{background:var(--red);color:#fff}
+.inner-hero-navy .inner-hero-arrow{color:#FFB8BD}
+.munas-visual .munas-visual-label{color:#FFB8BD}
+.site-footer{border-top-color:var(--red)}
+body.aeevi-home .home-overline::before{background:var(--red)}
+body.aeevi-home .home-primary{background:var(--red);border-color:var(--red);color:#fff}
+body.aeevi-home .home-primary:hover{background:var(--red-dark);border-color:var(--red-dark)}
+body.aeevi-home .home-card-kicker{color:var(--red-dark)}
+body.aeevi-home .home-quick b{color:var(--red)}
+body.aeevi-home .home-member{background:var(--red-soft);border-top:3px solid var(--red)}
+body.aeevi-home .home-member-actions a:first-child{background:var(--red);color:#fff}
+body.aeevi-home .home-member-actions a:first-child:hover{background:var(--red-dark)}
+body.member-page .m-kicker{color:var(--red-dark)!important}
+body.member-page .m-cta:not(.m-cta-light){background:var(--red);color:#fff}
+body.member-page .m-cta:not(.m-cta-light):hover{background:var(--red-dark);color:#fff}
+body.member-page .m-process li::before{color:var(--red-dark)}
+}

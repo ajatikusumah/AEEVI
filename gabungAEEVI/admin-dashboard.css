@@ -70,3 +70,19 @@
 .admin-page .form-message.success{color:#11543B}
 .admin-footer{border-top-color:#11543B}.admin-footer a{color:#F1F7F3}
 }
+
+/* Red is the visual/access colour, not an approval or payment decision. */
+@media screen{
+.admin-page{--a-accent:#D21F2B;--a-accent-dark:#A61925}
+.admin-page .admin-stripe{background:linear-gradient(90deg,#306C9C 58%,#606C9C 58% 82%,var(--a-accent) 82%)}
+.admin-badge{background:var(--a-accent);color:#fff;border-color:var(--a-accent)}
+.admin-intro,.admin-heading{border-left-color:var(--a-accent)}
+.admin-login-card{border-top-color:var(--a-accent)}
+.admin-login-card .admin-kicker,.admin-section-heading .admin-kicker{color:var(--a-accent-dark)}
+.admin-login-card .admin-primary{background:var(--a-accent);color:#fff;border-color:var(--a-accent)}
+.admin-login-card .admin-primary:hover{background:var(--a-accent-dark);border-color:var(--a-accent-dark)}
+.admin-stat:first-child{border-top-color:var(--a-accent)}
+.admin-heading .admin-primary{background:#205A89;border-color:#638EB3}
+.admin-heading .admin-primary:hover{background:#183B56}
+.admin-footer{border-top-color:var(--a-accent)}
+}

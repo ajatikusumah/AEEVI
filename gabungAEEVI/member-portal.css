@@ -63,3 +63,20 @@
 .mp-header a:focus-visible,.mp-account button:focus-visible,.mp-footer a:focus-visible{outline-color:#fff}
 .mp-footer{border-top-color:#11543B}.mp-footer a{color:#F1F7F3}
 }
+
+/* Visible red access accent. Green remains the successful/verified state. */
+@media screen{
+.member-portal{--mp-accent:#D21F2B;--mp-accent-dark:#A61925}
+.member-portal .mp-stripe{background:linear-gradient(90deg,#306C9C 58%,#606C9C 58% 82%,var(--mp-accent) 82%)}
+.mp-badge{background:var(--mp-accent);color:#fff;border-color:var(--mp-accent)}
+.mp-hero{border-left-color:var(--mp-accent)}
+.mp-window{border-top-color:var(--mp-accent)}
+.mp-login{border-top-color:var(--mp-accent)}
+.mp-card .mp-kicker,.mp-section-head .mp-kicker{color:var(--mp-accent-dark)}
+.mp-login .mp-primary,.mp-start .mp-primary{background:var(--mp-accent);color:#fff;border-color:var(--mp-accent)}
+.mp-login .mp-primary:hover,.mp-start .mp-primary:hover{background:var(--mp-accent-dark);border-color:var(--mp-accent-dark)}
+.mp-account{border-left-color:var(--mp-accent)}
+.mp-note{background:#FBE9EA;color:#6E1720;border-left-color:var(--mp-accent)}
+.mp-note strong,.mp-note a,.mp-card .mp-note a,.mp-case .mp-note a{color:#6E1720}
+.mp-footer{border-top-color:var(--mp-accent)}
+}
