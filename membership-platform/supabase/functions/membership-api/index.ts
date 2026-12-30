@@ -189,6 +189,38 @@ async function adminDashboard(req, body, role, user) {
   });
 }
 
+
+// General application route is for ordinary and extraordinary members.
+// Honorary membership (dues-exempt) and international membership require the ART-specific decision process.
+function standardCategory(value) {
+  const x = text(value, 80).toLowerCase().replace(/[_-]+/g, " ").trim();
+  if (["biasa","anggota biasa"].includes(x)) return "Anggota biasa";
+  if (["luar biasa","anggota luar biasa"].includes(x)) return "Anggota luar biasa";
+  return null;
+}
+function isSpecialCategory(value) {
+  return /kehormatan|internasional|honorary|international/i.test(text(value,80));
+}
+function literalPattern(value) { return value.replace(/[\\%_*]/g, ch=>"\\"+ch); }
+async function renewalMatch(nra,user) {
+  const marked = text(nra,24);
+  if (!marked) return null;
+  const {data:match,error} = await db.from("members").select("id,email,auth_user_id,nra,category")
+    .ilike("nra",literalPattern(marked)).maybeSingle();
+  if (error) throw error;
+  if (!match || (match.auth_user_id && match.auth_user_id !== user.id)) return null;
+  if (match.auth_user_id === user.id || (!match.auth_user_id && match.email && match.email.toLowerCase()===(user.email??"").toLowerCase())) return match;
+  return null;
+}
+function validPaymentDate(date) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const parsed=new Date(date+"T00:00:00Z");
+  if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0,10)!==date) return false;
+  const d=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+  const parts=Object.fromEntries(d.map(x=>[x.type,x.value]));
+  return date<=parts.year+"-"+parts.month+"-"+parts.day;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(req) });
   if (req.method !== "POST") return json(req, { error: "Method not allowed" }, 405);
@@ -201,7 +233,6 @@ Deno.serve(async (req) => {
   }
 
   const action = text(body.action, 40);
-function jakartaYear() { return Number(new Intl.DateTimeFormat("en", { year: "numeric", timeZone: "Asia/Jakarta" }).format(new Date())); }
   const user = await currentUser(req);
 
   try {
@@ -226,9 +257,10 @@ function jakartaYear() { return Number(new Intl.DateTimeFormat("en", { year: "nu
       const fullName = text(body.fullName, 180);
       const whatsapp = text(body.whatsapp, 40);
       const requestedNra = text(body.nra, 24);
+      const category = standardCategory(body.category);
       const consent = body.consent === true;
-      if (!["new", "renewal"].includes(kind) || fullName.length < 3 || whatsapp.length < 8 || !consent) {
-        return json(req, { error: "Lengkapi nama, WhatsApp, jenis pendaftaran, dan persetujuan." }, 400);
+      if (!["new", "renewal"].includes(kind) || fullName.length < 3 || whatsapp.length < 8 || !text(body.province,100) || !category || !consent) {
+        return json(req, { error: "Lengkapi nama, WhatsApp, provinsi, kategori anggota biasa/luar biasa, jenis pengajuan dan persetujuan." }, 400);
       }
       if (kind === "renewal" && !requestedNra) {
         return json(req, { error: "NRA diperlukan untuk registrasi ulang." }, 400);
@@ -250,22 +282,29 @@ function jakartaYear() { return Number(new Intl.DateTimeFormat("en", { year: "nu
         .select("id,status")
         .eq("applicant_auth_user_id", user.id)
         .eq("window_id", windowRow.id)
-        .in("status", ["submitted", "under_review", "needs_correction"])
+        .in("status", ["submitted", "under_review", "needs_correction", "approved"])
         .limit(1)
         .maybeSingle();
       if (priorError) throw priorError;
-      if (prior) return json(req, { error: "Sudah ada pengajuan aktif untuk periode ini.", applicationId: prior.id }, 409);
+      if (prior) return json(req, { error: "Sudah ada pengajuan aktif atau disetujui untuk periode ini. Pantau status melalui akun Anda.", applicationId: prior.id }, 409);
 
+      const { data: ownedMember, error: ownError } = await db.from("members")
+        .select("id,nra,category").eq("auth_user_id",user.id).maybeSingle();
+      if (ownError) throw ownError;
+      if (ownedMember && kind==="new") return json(req,{error:"Akun ini sudah terhubung dengan anggota. Gunakan registrasi ulang; NRA lama tetap digunakan."},409);
+      if (ownedMember && isSpecialCategory(ownedMember.category)) return json(req,{error:"Keanggotaan kategori khusus ditangani sekretariat sesuai ART."},409);
       let linkedMemberId = null;
-      if (kind === "renewal") {
-        const { data: match, error: matchError } = await db.from("members")
-          .select("id,email,auth_user_id")
-          .eq("nra", requestedNra)
-          .maybeSingle();
-        if (matchError) throw matchError;
-        if (match && (match.auth_user_id === user.id ||
-          (match.email && match.email.toLowerCase() === (user.email ?? "").toLowerCase()))) {
-          linkedMemberId = match.id;
+      let canonicalNra = requestedNra;
+      if (kind==="renewal") {
+        if (ownedMember) {
+          if (!ownedMember.nra || ownedMember.nra.toLowerCase()!==requestedNra.toLowerCase()) return json(req,{error:"Gunakan NRA yang terhubung dengan akun Anda."},409);
+          linkedMemberId=ownedMember.id;canonicalNra=ownedMember.nra;
+        } else {
+          const match=await renewalMatch(requestedNra,user);
+          if (match) {
+            if (isSpecialCategory(match.category)) return json(req,{error:"Keanggotaan kategori khusus ditangani melalui sekretariat."},409);
+            linkedMemberId=match.id;canonicalNra=match.nra;
+          }
         }
       }
 
@@ -273,8 +312,8 @@ function jakartaYear() { return Number(new Intl.DateTimeFormat("en", { year: "nu
       let possibleDuplicate = kind === "renewal" && !linkedMemberId;
       if (kind === "new") {
         const [{ data: emailMatch, error: emailError }, { data: nameMatch, error: nameError }] = await Promise.all([
-          db.from("members").select("id").ilike("email", email).limit(1).maybeSingle(),
-          db.from("members").select("id").ilike("full_name", fullName).limit(1).maybeSingle(),
+          db.from("members").select("id").ilike("email", literalPattern(email)).limit(1).maybeSingle(),
+          db.from("members").select("id").ilike("full_name", literalPattern(fullName)).limit(1).maybeSingle(),
         ]);
         if (emailError) throw emailError;
         if (nameError) throw nameError;
@@ -285,13 +324,13 @@ function jakartaYear() { return Number(new Intl.DateTimeFormat("en", { year: "nu
         window_id: windowRow.id,
         member_id: linkedMemberId,
         kind,
-        requested_nra: kind === "renewal" ? requestedNra : null,
+        requested_nra: kind === "renewal" ? canonicalNra : null,
         full_name: fullName,
         institution: text(body.institution, 180) || null,
         province: text(body.province, 100) || null,
         city_or_regency: text(body.cityOrRegency, 100) || null,
         discipline: text(body.discipline, 120) || null,
-        category: text(body.category, 80) || null,
+        category,
         email,
         whatsapp,
         consent_card_and_contact: consent,
@@ -306,11 +345,12 @@ function jakartaYear() { return Number(new Intl.DateTimeFormat("en", { year: "nu
       const applicationId = text(body.applicationId, 60);
       const fullName = text(body.fullName, 180);
       const whatsapp = text(body.whatsapp, 40);
-      if (!applicationId || fullName.length < 3 || whatsapp.length < 8) {
-        return json(req, { error: "Lengkapi nama dan nomor WhatsApp." }, 400);
+      const category = standardCategory(body.category);
+      if (!applicationId || fullName.length < 3 || whatsapp.length < 8 || !text(body.province,100) || (body.category !== undefined && !category)) {
+        return json(req, { error: "Lengkapi nama, nomor WhatsApp, provinsi dan kategori anggota biasa/luar biasa." }, 400);
       }
       const { data: current, error: currentError } = await db.from("applications")
-        .select("id,kind,status,requested_nra")
+        .select("id,kind,status,requested_nra,member_id,possible_duplicate,category")
         .eq("id", applicationId)
         .eq("applicant_auth_user_id", user.id)
         .maybeSingle();
@@ -318,20 +358,42 @@ function jakartaYear() { return Number(new Intl.DateTimeFormat("en", { year: "nu
       if (!current || current.status !== "needs_correction") {
         return json(req, { error: "Pengajuan ini tidak menunggu perbaikan." }, 409);
       }
+      let revisedNra=null, linkedId=current.member_id, duplicateFlag=Boolean(current.possible_duplicate);
+      if (current.kind==="renewal") {
+        revisedNra=text(body.nra,24)||current.requested_nra;
+        if (!revisedNra) return json(req,{error:"NRA diperlukan untuk registrasi ulang."},400);
+        if (current.member_id) {
+          if (!current.requested_nra || revisedNra.toLowerCase()!==current.requested_nra.toLowerCase()) return json(req,{error:"NRA yang sudah tertaut tidak dapat diganti melalui formulir. Hubungi sekretariat."},409);
+          revisedNra=current.requested_nra;
+        } else {
+          const match=await renewalMatch(revisedNra,user);
+          if (match) { if(isSpecialCategory(match.category)) return json(req,{error:"Kategori keanggotaan khusus ditangani sekretariat."},409); linkedId=match.id; revisedNra=match.nra; }
+          else { linkedId=null; duplicateFlag=true; }
+        }
+      } else {
+        const [{data:emailMatch,error:emailError},{data:nameMatch,error:nameError}]=await Promise.all([
+          db.from("members").select("id").ilike("email",literalPattern((user.email??"").toLowerCase())).limit(1).maybeSingle(),
+          db.from("members").select("id").ilike("full_name",literalPattern(fullName)).limit(1).maybeSingle(),
+        ]);
+        if (emailError) throw emailError;if(nameError) throw nameError;
+        duplicateFlag=duplicateFlag||Boolean(emailMatch||nameMatch);
+      }
       const { data, error } = await db.from("applications").update({
         full_name: fullName,
         institution: text(body.institution, 180) || null,
         province: text(body.province, 100) || null,
         city_or_regency: text(body.cityOrRegency, 100) || null,
         discipline: text(body.discipline, 120) || null,
-        category: text(body.category, 80) || null,
+        category: category || current.category || null,
         whatsapp,
-        requested_nra: current.kind === "renewal" ? text(body.nra, 24) || current.requested_nra : null,
+        requested_nra: revisedNra,
+        member_id: linkedId,
+        possible_duplicate: duplicateFlag,
         status: "submitted",
         reviewer_note: null,
         reviewed_by: null,
         reviewed_at: null,
-      }).eq("id", applicationId).eq("status", "needs_correction")
+      }).eq("id", applicationId).eq("applicant_auth_user_id", user.id).eq("status", "needs_correction")
         .select("id,status").maybeSingle();
       if (error) throw error;
       if (!data) return json(req, { error: "Status pengajuan berubah. Muat ulang halaman." }, 409);
@@ -345,8 +407,8 @@ function jakartaYear() { return Number(new Intl.DateTimeFormat("en", { year: "nu
       const amount = Number(body.amountIdr);
       const paidOn = text(body.paidOn, 10);
       if (!applicationId || !evidencePath.startsWith(applicationId + "/") ||
-          !Number.isSafeInteger(amount) || amount !== ANNUAL_DUES_IDR) {
-        return json(req, { error: "Data pembayaran tidak lengkap atau tidak valid. Iuran tahunan adalah Rp 200.000." }, 400);
+          !Number.isSafeInteger(amount) || amount !== ANNUAL_DUES_IDR || !validPaymentDate(paidOn)) {
+        return json(req, { error: "Data pembayaran tidak lengkap atau tidak valid. Tanggal pembayaran wajib valid dan tidak boleh di masa depan; iuran Rp 200.000." }, 400);
       }
       const { data: application, error: appError } = await db.from("applications")
         .select("id,applicant_auth_user_id,window_id,status")
@@ -355,10 +417,17 @@ function jakartaYear() { return Number(new Intl.DateTimeFormat("en", { year: "nu
         .maybeSingle();
       if (appError) throw appError;
       if (!application) return json(req, { error: "Pengajuan tidak ditemukan." }, 404);
-      if (!["submitted", "needs_correction"].includes(application.status)) {
+      if (!["submitted", "under_review", "needs_correction"].includes(application.status)) {
         return json(req, { error: "Bukti hanya dapat ditambahkan pada pengajuan yang masih diproses." }, 409);
       }
 
+      const {data: period, error: periodError}=await db.from("registration_windows").select("calendar_year").eq("id",application.window_id).single();
+      if (periodError) throw periodError;
+      const {data:existing,error:existingError}=await db.from("payment_submissions").select("id,status")
+        .eq("application_id",application.id).eq("calendar_year",period.calendar_year)
+        .in("status",["pending","verified"]).limit(1).maybeSingle();
+      if (existingError) throw existingError;
+      if (existing) return json(req,{error:"Sudah ada bukti pembayaran yang sedang diperiksa atau terverifikasi. Muat ulang status pengajuan."},409);
       const pathParts = evidencePath.split("/");
       if (pathParts.length !== 2) return json(req, { error: "Lokasi bukti pembayaran tidak valid." }, 400);
       const { data: objects, error: objectError } = await db.storage
@@ -369,12 +438,11 @@ function jakartaYear() { return Number(new Intl.DateTimeFormat("en", { year: "nu
         return json(req, { error: "Bukti pembayaran belum berhasil diunggah." }, 400);
       }
 
-      const currentYear = jakartaYear();
       const { data, error } = await db.from("payment_submissions").insert({
         application_id: applicationId,
-        calendar_year: currentYear,
+        calendar_year: period.calendar_year,
         amount_idr: amount,
-        paid_on: paidOn || null,
+        paid_on: paidOn,
         evidence_object_path: evidencePath,
         status: "pending",
       }).select("id,status,calendar_year").single();
@@ -384,10 +452,10 @@ function jakartaYear() { return Number(new Intl.DateTimeFormat("en", { year: "nu
 
     if (action === "member-dashboard") {
       const [{ data: member, error: memberError }, { data: applications, error: appError }] = await Promise.all([
-        db.from("members").select("id,nra,full_name,institution,province,city_or_regency,status")
+        db.from("members").select("id,nra,full_name,institution,province,city_or_regency,discipline,category,whatsapp,status")
           .eq("auth_user_id", user.id).maybeSingle(),
         db.from("applications")
-          .select("id,kind,requested_nra,status,submitted_at,reviewer_note,window_id,full_name,institution,province,city_or_regency,discipline,category,whatsapp,payment_submissions(id,calendar_year,status,created_at)")
+          .select("id,kind,requested_nra,status,submitted_at,reviewer_note,window_id,member_id,full_name,institution,province,city_or_regency,discipline,category,whatsapp,registration_windows(calendar_year,period),payment_submissions(id,calendar_year,status,created_at,paid_on,treasurer_note)")
           .eq("applicant_auth_user_id", user.id)
           .order("submitted_at", { ascending: false }).limit(20),
       ]);

@@ -1,410 +1,125 @@
-const config = window.AEEVI_SUPABASE_CONFIG || {};
-const ANNUAL_DUES_IDR = 200000;
-const setupNotice = document.querySelector("#setup-notice");
-const loginForm = document.querySelector("#login-form");
-const loginMessage = document.querySelector("#login-message");
-const applicationForm = document.querySelector("#application-form");
-const applicationMessage = document.querySelector("#application-message");
-const applicationKind = document.querySelector("#application-kind");
-const nraField = document.querySelector("#nra-field");
-const windowStatus = document.querySelector("#window-status");
-const authPanel = document.querySelector("#auth-panel");
-const memberPanel = document.querySelector("#member-panel");
-const currentYear = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Jakarta" })).getFullYear();
-document.querySelector("#current-year").textContent = String(currentYear);
-
-let supabase = null;
-let activeWindow = null;
-let sessionUser = null;
-
-function setMessage(node, message, type = "") {
-  node.textContent = message;
-  node.className = `form-message ${type}`.trim();
+const config=window.AEEVI_SUPABASE_CONFIG||{};
+const $=id=>document.getElementById(id), form=$("application-form"), authPanel=$("auth-panel"), memberPanel=$("member-panel");
+const ANNUAL_DUES_IDR=200000, ACTIVE_STATES=["submitted","under_review","needs_correction"], LOCKED_STATES=[...ACTIVE_STATES,"approved"];
+let supabase=null, sessionUser=null, data=null, activeWindow=null, windowKnown=false, refreshing=false, busy=false, version=0, formMode=null, editingApp=null;
+const pendingUploads=new Map();
+const textNode=(name,className,value)=>{const el=document.createElement(name);if(className)el.className=className;if(value!==undefined)el.textContent=String(value);return el};
+const btn=(label,className,fn)=>{const b=textNode("button",className,label);b.type="button";b.addEventListener("click",fn);return b};
+const stateLabel={submitted:"Diterima",under_review:"Dalam pemeriksaan",needs_correction:"Perlu perbaikan",approved:"Disetujui",rejected:"Belum disetujui",withdrawn:"Ditarik"};
+const paymentLabel={none:"Belum ada bukti",pending:"Menunggu validasi bendahara",verified:"Pembayaran terverifikasi",rejected:"Bukti ditolak"};
+function jakartaToday(){const parts=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(p=>[p.type,p.value]));return parts.year+"-"+parts.month+"-"+parts.day}
+const year=Number(jakartaToday().slice(0,4));
+$("current-year").textContent=String(year);
+const dateIndo=value=>value?new Date(value.length===10?value+"T00:00:00+07:00":value).toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Jakarta"}):"—";
+function message(id,value,type=""){const node=$(id);node.textContent=value;node.className=("form-message "+type).trim()}
+function normalizedCategory(value){const x=String(value||"").toLowerCase().replace(/[_-]+/g," ").trim();if(x==="biasa"||x==="anggota biasa")return "Anggota biasa";if(x==="luar biasa"||x==="anggota luar biasa")return "Anggota luar biasa";return ""}
+function specialCategory(value){return /kehormatan|internasional|honorary|international/i.test(String(value||""))}
+function paymentState(app){const states=(app.payment_submissions||[]).map(p=>p.status);return states.includes("verified")?"verified":states.includes("pending")?"pending":states.includes("rejected")?"rejected":"none"}
+function isEligibleForPayment(app){return ACTIVE_STATES.includes(app.status)&&["none","rejected"].includes(paymentState(app))}
+function setCard(container,kicker,title,parts){container.replaceChildren(textNode("p","mp-kicker",kicker),textNode("h3","",title),...parts.map(p=>textNode("p","",p)))}
+function pill(label,tone=""){return textNode("span","mp-pill "+tone,label)}
+function dlField(dl,label,value){const x=textNode("div");x.append(textNode("dt","",label),textNode("dd","",value||"—"));dl.append(x)}
+function read(name){return form.elements.namedItem(name)}
+function setField(name,value){read(name).value=value??""}
+function clearPrivate(){data=null;formMode=null;editingApp=null;pendingUploads.clear();$("form-panel").hidden=true;$("start-panel").hidden=true;$("card-panel").hidden=true;$("digital-card").hidden=true;$("digital-card").replaceChildren();$("dashboard-content").replaceChildren();$("account-email").textContent="";form.reset();$("member-summary").replaceChildren();$("dues-summary").replaceChildren();$("application-summary").replaceChildren();$("review-list").replaceChildren();message("application-message","");message("dashboard-message","")}
+async function invoke(action,payload={}){const {data,error}=await supabase.functions.invoke("membership-api",{body:{action,...payload}});if(error){let msg=error.message||"Permintaan gagal.";try{msg=(await error.context.json()).error||msg}catch{}const err=new Error(msg);err.status=Number(error.context?.status||error.status||0);throw err}if(data?.error)throw new Error(data.error);return data}
+function showWindow(){
+ if(activeWindow){$("window-status").textContent="Pendaftaran dibuka · "+dateIndo(activeWindow.opens_at)+"–"+dateIndo(new Date(new Date(activeWindow.closes_at).getTime()-1).toISOString());$("login-hint").textContent="Gunakan email aktif untuk masuk atau membuat akun baru selama periode dibuka."}
+ else if(windowKnown){$("window-status").textContent="Pendaftaran dan registrasi ulang sedang ditutup."; $("login-hint").textContent="Anda tetap dapat masuk dengan akun yang sudah ada untuk memantau pengajuan. Pembuatan akun baru mengikuti periode pendaftaran."}
+ else {$("window-status").textContent="Periode belum dapat diperiksa. Pengajuan baru belum tersedia.";$("login-hint").textContent="Gunakan email akun anggota yang sudah terdaftar."}
 }
-function setFormEnabled(enabled) {
-  for (const el of applicationForm.elements) el.disabled = !enabled;
+async function loadWindow(){try{const result=await invoke("registration-window");windowKnown=true;activeWindow=result.open?result.window:null}catch{windowKnown=false;activeWindow=null}showWindow()}
+function currentRegistrationApp(){return activeWindow&&(data?.applications||[]).find(a=>a.window_id===activeWindow.id&&LOCKED_STATES.includes(a.status))}
+function syncKind(){const renewal=$("application-kind").value==="renewal";$("nra-field").hidden=!renewal;$("nra-input").required=renewal;if(!renewal){$("nra-input").value="";$("nra-input").readOnly=false}}
+$("application-kind").addEventListener("change",syncKind);
+function renderStart(){const start=$("start-panel"),actions=$("start-actions"),known=data?.member;start.hidden=false;$("start-new").hidden=Boolean(known);$("start-renew").hidden=false;actions.hidden=true;
+ if(!windowKnown||!activeWindow){$("start-title").textContent="Periode pendaftaran ditutup";$("start-description").textContent="Anda tetap dapat memantau status, mengirim perbaikan yang diminta atau melengkapi bukti pada pengajuan yang sudah ada.";return}
+ if(currentRegistrationApp()){$("start-title").textContent="Sudah ada pengajuan pada periode ini";$("start-description").textContent="Lanjutkan dari riwayat pengajuan di bawah. Tidak perlu membuat pengajuan baru.";return}
+ if(known&&(specialCategory(known.category)||!known.nra)){$("start-title").textContent="Konfirmasi keanggotaan dengan sekretariat";$("start-description").textContent="Akun Anda memerlukan pemeriksaan kategori atau NRA. Hubungi sekretariat sebelum mengajukan registrasi ulang.";return}
+ $("start-title").textContent=known?"Registrasi ulang dengan NRA lama":"Pilih jenis pengajuan";$("start-description").textContent=known?"Profil dari akun Anda disiapkan otomatis; periksa dan konfirmasi perubahan bila ada.":"Jika sudah menjadi anggota AEEVI, pilih registrasi ulang dan masukkan NRA lama. Anggota baru akan menerima NRA setelah persetujuan.";actions.hidden=false
 }
-function statusLabel(status) {
-  return ({
-    submitted: "Diterima, menunggu pemeriksaan",
-    under_review: "Sedang diverifikasi",
-    needs_correction: "Perlu perbaikan data",
-    approved: "Disetujui",
-    rejected: "Belum dapat disetujui",
-    withdrawn: "Dibatalkan",
-    pending: "Menunggu verifikasi bendahara",
-    verified: "Terverifikasi",
-  })[status] || status;
+function fillProfile(profile){for(const [field,value]of Object.entries({fullName:profile.full_name,institution:profile.institution,discipline:profile.discipline,province:profile.province,cityOrRegency:profile.city_or_regency,whatsapp:profile.whatsapp,category:normalizedCategory(profile.category)}))setField(field,value)}
+function openForm(kind,app=null){
+ if(!sessionUser||busy||(!app&&(!windowKnown||!activeWindow||currentRegistrationApp())))return;
+ const own=data?.member;
+ if(!app&&own&&(!own.nra||specialCategory(own.category)))return;
+ form.reset();formMode=app?"revision":"new";editingApp=app;const actualKind=app?app.kind:own?"renewal":kind;setField("kind",actualKind);
+ $("application-kind").disabled=Boolean(own||app);
+ if(app){fillProfile(app);setField("nra",app.requested_nra);$("nra-input").readOnly=Boolean(app.member_id);$("prefill-note").hidden=false;$("prefill-note").textContent="Perbaikan pengajuan yang sama. "+(app.reviewer_note||"Periksa catatan pengurus dan sesuaikan data.");$("form-title").textContent="Perbaiki data pengajuan";$("form-description").textContent="Tidak perlu membuat pengajuan baru. Nomor pengajuan tetap sama."}
+ else if(own){fillProfile(own);setField("nra",own.nra);$("nra-input").readOnly=true;$("prefill-note").hidden=false;$("prefill-note").textContent="Profil diambil hanya dari data anggota yang terhubung dengan akun Anda. NRA lama dipertahankan."; $("form-title").textContent="Konfirmasi profil anggota";$("form-description").textContent="Ubah hanya bagian yang perlu diperbarui. Perubahan diperiksa pengurus sebelum diterapkan."}
+ else {$("nra-input").readOnly=false;$("prefill-note").hidden=true;$("form-title").textContent=actualKind==="renewal"?"Registrasi ulang dengan NRA lama":"Ajukan keanggotaan baru";$("form-description").textContent="Lengkapi informasi dasar. Jika belum memiliki akun yang terhubung, sekretariat akan memeriksa identitas dan NRA."}
+ syncKind();$("form-panel").hidden=false;$("profile-fields").hidden=false;$("review-panel").hidden=true;$("form-kicker").textContent="LANGKAH 1 DARI 2";read("consent").checked=false;message("application-message","");$("form-panel").scrollIntoView({block:"start"});$("application-kind").focus()
 }
-function showSetupMessage(message) {
-  setupNotice.hidden = false;
-  setupNotice.textContent = message;
-  setFormEnabled(false);
-  loginForm.querySelector("button").disabled = true;
-}
-function renderCard(member) {
-  const card = document.querySelector("#digital-card");
-  if (!member || !member.nra || member.status !== "active") {
-    card.hidden = true;
-    return;
-  }
-  card.replaceChildren();
-  const brand = document.createElement("div");
-  brand.className = "card-brand";
-  brand.textContent = "AEEVI · ANGGOTA";
-  const name = document.createElement("h4");
-  name.textContent = member.full_name;
-  const nra = document.createElement("div");
-  nra.className = "card-nra";
-  nra.textContent = member.nra;
-  const institution = document.createElement("p");
-  institution.textContent = [member.institution, member.province].filter(Boolean).join(" · ");
-  const foot = document.createElement("div");
-  foot.className = "card-foot";
-  foot.textContent = "Kartu digital anggota AEEVI";
-  const printButton = document.createElement("button");
-  printButton.type = "button";
-  printButton.className = "button button-outline";
-  printButton.textContent = "Cetak / simpan sebagai PDF";
-  printButton.addEventListener("click", () => window.print());
-  card.append(brand, name, nra, institution, foot, printButton);
-  card.hidden = false;
-}
-function renderDashboard(data) {
-  const correction = (data.applications || []).find((app) => app.status === "needs_correction");
-  const evidenceInput = document.querySelector("#payment-evidence");
-  const submitButton = document.querySelector("#submit-button");
-  if (correction) {
-    applicationForm.dataset.revisingId = correction.id;
-    applicationForm.elements.namedItem("kind").value = correction.kind;
-    applicationForm.elements.namedItem("nra").value = correction.requested_nra || "";
-    applicationForm.elements.namedItem("fullName").value = correction.full_name || "";
-    applicationForm.elements.namedItem("institution").value = correction.institution || "";
-    applicationForm.elements.namedItem("discipline").value = correction.discipline || "";
-    applicationForm.elements.namedItem("province").value = correction.province || "";
-    applicationForm.elements.namedItem("cityOrRegency").value = correction.city_or_regency || "";
-    applicationForm.elements.namedItem("whatsapp").value = correction.whatsapp || "";
-    applicationForm.elements.namedItem("consent").checked = true;
-    const hasUsablePayment = (correction.payment_submissions || []).some((payment) => ["pending", "verified"].includes(payment.status));
-    evidenceInput.required = !hasUsablePayment;
-    applicationKind.dispatchEvent(new Event("change"));
-    submitButton.textContent = "Kirim perbaikan";
-    setFormEnabled(Boolean(sessionUser));
-    setMessage(applicationMessage, "Pengurus meminta perbaikan. Perbarui data di bawah ini.", "");
-  } else if (applicationForm.dataset.revisingId) {
-    delete applicationForm.dataset.revisingId;
-    evidenceInput.required = true;
-    submitButton.innerHTML = "Kirim pendaftaran <span>↗</span>";
-  }
-  const target = document.querySelector("#dashboard-content");
-  target.replaceChildren();
-  const rows = [];
-  if (data.member) {
-    const item = document.createElement("div");
-    item.className = "status-item";
-    const strong = document.createElement("strong");
-    strong.textContent = `NRA ${data.member.nra || "belum diterbitkan"} · ${data.member.full_name}`;
-    const status = document.createElement("span");
-    status.textContent = `Status keanggotaan: ${data.member.status === "active" ? "aktif" : "tidak aktif"}`;
-    item.append(strong, status);
-    rows.push(item);
-  }
-  for (const app of data.applications || []) {
-    const payments = app.payment_submissions || [];
-    const item = document.createElement("div");
-    item.className = "status-item";
-    const strong = document.createElement("strong");
-    strong.textContent = app.kind === "renewal" ? `Registrasi ulang · NRA ${app.requested_nra || "belum dihubungkan"}` : "Pendaftaran anggota baru";
-    const status = document.createElement("span");
-    status.textContent = `${statusLabel(app.status)} · ${new Date(app.submitted_at).toLocaleDateString("id-ID")}`;
-    item.append(strong, status);
-    for (const payment of payments) {
-      const pay = document.createElement("div");
-      pay.textContent = `Iuran ${payment.calendar_year}: ${statusLabel(payment.status)}`;
-      item.append(pay);
-    }
-    if (app.reviewer_note) {
-      const note = document.createElement("p");
-      note.textContent = `Catatan pengurus: ${app.reviewer_note}`;
-      item.append(note);
-    }
-    const mayRetryPayment = app.status === "submitted" &&
-      (payments.length === 0 || payments.every((payment) => payment.status === "rejected"));
-    if (mayRetryPayment) {
-      const retryForm = document.createElement("form");
-      retryForm.className = "retry-payment join-form";
-      const title = document.createElement("strong");
-      title.textContent = "Kirim ulang bukti pembayaran";
-      const fileLabel = document.createElement("label");
-      fileLabel.textContent = "Bukti pembayaran";
-      const fileInput = document.createElement("input");
-      fileInput.type = "file";
-      fileInput.accept = ".pdf,image/jpeg,image/png";
-      fileInput.required = true;
-      fileLabel.append(fileInput);
-      const amountLabel = document.createElement("label");
-      amountLabel.textContent = "Iuran tahunan AEEVI (Rp 200.000)";
-      const amountInput = document.createElement("input");
-      amountInput.type = "number";
-      amountInput.value = String(ANNUAL_DUES_IDR);
-      amountInput.readOnly = true;
-      amountInput.required = true;
-      amountLabel.append(amountInput);
-      const dateLabel = document.createElement("label");
-      dateLabel.textContent = "Tanggal pembayaran";
-      const dateInput = document.createElement("input");
-      dateInput.type = "date";
-      dateInput.required = true;
-      dateLabel.append(dateInput);
-      const retryButton = document.createElement("button");
-      retryButton.type = "submit";
-      retryButton.className = "button button-primary";
-      retryButton.textContent = "Unggah bukti baru";
-      retryForm.append(title, fileLabel, amountLabel, dateLabel, retryButton);
-      retryForm.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        const file = fileInput.files?.[0];
-        if (!file || file.size > 5 * 1024 * 1024 || !["application/pdf", "image/jpeg", "image/png"].includes(file.type)) {
-          setMessage(applicationMessage, "Pilih bukti PDF, JPG, atau PNG dengan ukuran maksimal 5 MB.", "error");
-          return;
-        }
-        retryButton.disabled = true;
-        try {
-          const safeName = file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "-").slice(-90) || "bukti";
-          const evidencePath = `${app.id}/${crypto.randomUUID()}-${safeName}`;
-          const { error: uploadError } = await supabase.storage.from("payment-evidence")
-            .upload(evidencePath, file, { upsert: false, contentType: file.type });
-          if (uploadError) throw uploadError;
-          await invoke("attach-payment", {
-            applicationId: app.id,
-            evidencePath,
-            amountIdr: Number(amountInput.value),
-            paidOn: dateInput.value,
-          });
-          setMessage(applicationMessage, "Bukti pembayaran baru berhasil dikirim dan menunggu pemeriksaan bendahara.", "success");
-          await refreshDashboard();
-        } catch (error) {
-          setMessage(applicationMessage, error.message || "Bukti pembayaran gagal dikirim.", "error");
-          retryButton.disabled = false;
-        }
-      });
-      item.append(retryForm);
-    }
-    rows.push(item);
-  }
-  if (data.member) {
-    const currentDues = (data.dues || []).find((due) => due.calendar_year === currentYear);
-    const item = document.createElement("div");
-    item.className = "status-item";
-    const strong = document.createElement("strong");
-    strong.textContent = `Iuran tahunan ${currentYear}`;
-    const status = document.createElement("span");
-    status.textContent = currentDues ? "Sudah tercatat terverifikasi" : "Belum tercatat terverifikasi";
-    item.append(strong, status);
-    rows.push(item);
-  }
-  if (rows.length) target.append(...rows);
-  else {
-    const p = document.createElement("p");
-    p.textContent = "Belum ada pengajuan atau NRA yang terhubung dengan akun ini.";
-    target.append(p);
-  }
-  renderCard(data.member);
-}
-async function invoke(action, payload = {}) {
-  const { data, error } = await supabase.functions.invoke("membership-api", { body: { action, ...payload } });
-  if (error) {
-    let message = error.message || "Permintaan gagal.";
-    try { message = (await error.context.json()).error || message; } catch { /* retain SDK message */ }
-    throw new Error(message);
-  }
-  if (data?.error) throw new Error(data.error);
-  return data;
-}
-async function loadWindow() {
-  try {
-    const result = await invoke("registration-window");
-    activeWindow = result.window;
-    if (activeWindow) {
-      const begin = new Date(activeWindow.opens_at).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
-      const finish = new Date(new Date(activeWindow.closes_at).getTime() - 1).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
-      windowStatus.textContent = `Pendaftaran dibuka · ${begin}–${finish}`;
-    } else {
-      windowStatus.textContent = "Pendaftaran ditutup. Periode rutin: 1–30 Januari dan 1–30 Juni.";
-    }
-    setFormEnabled(Boolean(sessionUser && (activeWindow || applicationForm.dataset.revisingId)));
-  } catch {
-    windowStatus.textContent = "Periode pendaftaran belum dapat diperiksa.";
-    setFormEnabled(false);
-  }
-}
-async function refreshDashboard() {
-  if (!sessionUser) return;
-  try {
-    const data = await invoke("member-dashboard");
-    renderDashboard(data);
-  } catch (error) {
-    const target = document.querySelector("#dashboard-content");
-    target.textContent = error.message;
-  }
-}
-function updateAuthView(user) {
-  sessionUser = user;
-  authPanel.hidden = Boolean(user);
-  memberPanel.hidden = !user;
-  if (user) {
-    document.querySelector("#account-email").textContent = user.email || "Akun anggota";
-    refreshDashboard();
-  }
-  loadWindow();
-}
-applicationKind.addEventListener("change", () => {
-  const isRenewal = applicationKind.value === "renewal";
-  nraField.hidden = !isRenewal;
-  document.querySelector("#nra-input").required = isRenewal;
+function closeForm(){formMode=null;editingApp=null;form.reset();$("form-panel").hidden=true;$("review-panel").hidden=true;$("profile-fields").hidden=false;$("review-list").replaceChildren();message("application-message","")}
+$("start-new").addEventListener("click",()=>openForm("new"));
+$("start-renew").addEventListener("click",()=>openForm("renewal"));
+$("cancel-form").addEventListener("click",()=>{closeForm();$("history-panel").scrollIntoView({block:"start"})});
+function fields(){return {kind:read("kind").value,nra:read("nra").value.trim(),category:read("category").value,fullName:read("fullName").value.trim(),institution:read("institution").value.trim(),discipline:read("discipline").value.trim(),province:read("province").value.trim(),cityOrRegency:read("cityOrRegency").value.trim(),whatsapp:read("whatsapp").value.trim(),consent:read("consent").checked}}
+$("review-profile").addEventListener("click",()=>{if(!form.reportValidity())return;const f=fields();if(!f.fullName||!f.province||f.whatsapp.length<8||!f.category){message("application-message","Lengkapi nama, kategori, provinsi dan nomor WhatsApp.","error");return}const dl=$("review-list");dl.replaceChildren();for(const [k,v]of Object.entries({"Jenis pengajuan":f.kind==="renewal"?"Registrasi ulang":"Anggota baru","NRA":f.nra||"Terbit setelah persetujuan","Kategori":f.category,"Nama":f.fullName,"Email terverifikasi":sessionUser?.email,"Institusi":f.institution,"Disiplin":f.discipline,"Wilayah":[f.cityOrRegency,f.province].filter(Boolean).join(", "),"WhatsApp":f.whatsapp}))dlField(dl,k,v);$("profile-fields").hidden=true;$("review-panel").hidden=false;$("form-kicker").textContent="LANGKAH 2 DARI 2";$("submit-button").textContent=editingApp?"Kirim perbaikan ↗":"Kirim pengajuan ↗";message("application-message","");$("review-panel").scrollIntoView({block:"start"})});
+$("edit-profile").addEventListener("click",()=>{$("review-panel").hidden=true;$("profile-fields").hidden=false;$("form-kicker").textContent="LANGKAH 1 DARI 2";read("fullName").focus()});
+form.addEventListener("submit",async event=>{
+ event.preventDefault();if(busy||!sessionUser||!formMode||$("review-panel").hidden)return;const f=fields();if(!f.consent){message("application-message","Centang persetujuan untuk mengirim pengajuan.","error");return}if(!editingApp&&(!windowKnown||!activeWindow)){message("application-message","Pendaftaran sedang ditutup.","error");return}
+ const appId=editingApp?.id,mode=formMode;busy=true;$("submit-button").disabled=true;$("edit-profile").disabled=true;$("cancel-form").disabled=true;message("application-message","Mengirim data…");
+ try{const result=await invoke(appId?"revise-application":"submit-application",{...f,...(appId?{applicationId:appId}:{})});const newId=result.application?.id||appId;closeForm();await refreshDashboard();message("dashboard-message",mode==="revision"?"Perbaikan sudah dikirim. Pantau pemeriksaan pengurus.":"Data pengajuan sudah tersimpan. Lanjutkan unggah bukti pembayaran pada pengajuan yang sama.","success");if(newId)document.getElementById("case-"+newId)?.scrollIntoView({block:"start"})}
+ catch(error){const msg=error.message;message("application-message",msg,"error");await refreshDashboard(false);if(!editingApp&&currentRegistrationApp()){closeForm();message("dashboard-message","Pengajuan sudah tercatat. Lanjutkan dari riwayat untuk menghindari duplikasi.","success")}}
+ finally{busy=false;$("submit-button").disabled=false;$("edit-profile").disabled=false;$("cancel-form").disabled=false}
 });
-
-if (!config.url || !config.publishableKey) {
-  showSetupMessage("Formulir belum diaktifkan. Pengurus perlu menghubungkan layanan backend AEEVI terlebih dahulu. Data yang Anda isi tidak akan dikirim sebelum layanan siap.");
-  windowStatus.textContent = "Layanan pendaftaran sedang disiapkan.";
-} else {
-  const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
-  supabase = createClient(config.url, config.publishableKey, {
-    auth: { flowType: "pkce", autoRefreshToken: true, persistSession: true },
-  });
-
-  const loginButton = loginForm.querySelector("button[type=\"submit\"]");
-  let loginCooldownTimer = null;
-  function coolDownLogin(seconds, messageText, type = "", afterMessage = "Jika tautan belum masuk, Anda dapat mencoba lagi.") {
-    if (loginCooldownTimer) clearInterval(loginCooldownTimer);
-    const until = Date.now() + seconds * 1000;
-    loginButton.disabled = true;
-    const update = () => {
-      const remaining = Math.max(0, Math.ceil((until - Date.now()) / 1000));
-      if (!remaining) {
-        clearInterval(loginCooldownTimer);
-        loginCooldownTimer = null;
-        loginButton.disabled = false;
-        loginButton.textContent = "Kirim tautan masuk ↗";
-        setMessage(loginMessage, afterMessage);
-        return;
-      }
-      loginButton.textContent = `Tunggu ${remaining} dtk`;
-      setMessage(loginMessage, `${messageText} Coba lagi setelah ${remaining} detik.`, type);
-    };
-    update();
-    loginCooldownTimer = setInterval(update, 1000);
-  }
-  loginForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (loginButton.disabled) return;
-    const email = document.querySelector("#login-email").value.trim();
-    loginButton.disabled = true;
-    loginButton.textContent = "Mengirim…";
-    setMessage(loginMessage, "Sedang meminta tautan masuk. Jangan tekan tombol lagi.");
-    try {
-      const { error } = await supabase.auth.signInWithOtp({
-        email,
-        options: { emailRedirectTo: window.location.href.split("#")[0] },
-      });
-      if (!error) {
-        coolDownLogin(60, "Permintaan diterima. Periksa Inbox, Semua Email, dan Spam.", "success", "Jika tautan belum masuk, Anda dapat meminta satu tautan lagi.");
-        return;
-      }
-      const status = Number(error.status || error.context?.status || 0);
-      if (status === 504 || error.code === "request_timeout") {
-        coolDownLogin(60, "Supabase Auth kehabisan waktu menunggu. Email mungkin tetap diproses; cek Inbox dan Spam sebelum mencoba lagi.", "error", "Jika email belum masuk, coba kirim tautan sekali.");
-      } else if (status === 429) {
-        const retryAfter = Number(error.context?.headers?.get("Retry-After") || 0);
-        coolDownLogin(Math.max(300, retryAfter), "Batas pengiriman email tercapai. Tunggu sebelum mencoba lagi.", "error", "Batas pengiriman mungkin masih berlaku. Hindari percobaan berulang.");
-      } else {
-        loginButton.disabled = false;
-        loginButton.textContent = "Kirim tautan masuk ↗";
-        setMessage(loginMessage, error.message || "Tautan masuk gagal diminta.", "error");
-      }
-    } catch (error) {
-      coolDownLogin(60, "Permintaan tidak mendapat jawaban dari server. Cek email sebelum mencoba lagi.", "error", "Jika email belum masuk, coba kirim tautan sekali.");
-    }
-  });
-
-  document.querySelector("#signout-button").addEventListener("click", async () => {
-    await supabase.auth.signOut();
-    updateAuthView(null);
-  });
-
-  applicationForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const revisingId = applicationForm.dataset.revisingId || null;
-    if (!sessionUser || (!activeWindow && !revisingId)) {
-      setMessage(applicationMessage, "Masuk dan tunggu periode pendaftaran dibuka.", "error");
-      return;
-    }
-    const form = new FormData(applicationForm);
-    const evidenceInput = document.querySelector("#payment-evidence");
-    const file = form.get("evidence");
-    const hasFile = file instanceof File && file.size > 0;
-    if (!revisingId && !hasFile) {
-      setMessage(applicationMessage, "Unggah bukti pembayaran untuk mengirim pendaftaran.", "error");
-      return;
-    }
-    if (hasFile && (file.size > 5 * 1024 * 1024 ||
-        !["application/pdf", "image/jpeg", "image/png"].includes(file.type))) {
-      setMessage(applicationMessage, "Unggah bukti PDF, JPG, atau PNG dengan ukuran maksimal 5 MB.", "error");
-      return;
-    }
-    const button = document.querySelector("#submit-button");
-    button.disabled = true;
-    setMessage(applicationMessage, hasFile ? "Mengirim data dan bukti pembayaran…" : "Mengirim perbaikan data…");
-    try {
-      const fields = {
-        kind: form.get("kind"),
-        nra: form.get("nra"),
-        fullName: form.get("fullName"),
-        institution: form.get("institution"),
-        discipline: form.get("discipline"),
-        province: form.get("province"),
-        cityOrRegency: form.get("cityOrRegency"),
-        whatsapp: form.get("whatsapp"),
-        consent: form.get("consent") === "on",
-      };
-      let applicationId;
-      if (revisingId) {
-        await invoke("revise-application", { applicationId: revisingId, ...fields });
-        applicationId = revisingId;
-      } else {
-        const created = await invoke("submit-application", fields);
-        applicationId = created.application.id;
-      }
-      if (hasFile) {
-        const safeName = file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "-").slice(-90) || "bukti";
-        const evidencePath = `${applicationId}/${crypto.randomUUID()}-${safeName}`;
-        const { error: uploadError } = await supabase.storage.from("payment-evidence")
-          .upload(evidencePath, file, { upsert: false, contentType: file.type });
-        if (uploadError) throw new Error(`Pengajuan ${applicationId} tersimpan, tetapi unggah bukti gagal: ${uploadError.message}. Hubungi sekretariat dengan nomor ini.`);
-        await invoke("attach-payment", {
-          applicationId,
-          evidencePath,
-          amountIdr: Number(form.get("amountIdr")),
-          paidOn: form.get("paidOn"),
-        });
-      }
-      setMessage(applicationMessage, `Pengajuan ${revisingId ? "perbaikan" : "baru"} berhasil dikirim. Nomor pengajuan: ${applicationId}.`, "success");
-      applicationForm.reset();
-      delete applicationForm.dataset.revisingId;
-      nraField.hidden = true;
-      document.querySelector("#nra-input").required = false;
-      evidenceInput.required = true;
-      button.innerHTML = "Kirim pendaftaran <span>↗</span>";
-      await refreshDashboard();
-    } catch (error) {
-      setMessage(applicationMessage, error.message || "Pengajuan gagal dikirim.", "error");
-    } finally {
-      button.disabled = false;
-      setFormEnabled(Boolean(sessionUser && (activeWindow || applicationForm.dataset.revisingId)));
-    }
-  });
-
-  const { data: authData } = await supabase.auth.getSession();
-  updateAuthView(authData.session?.user ?? null);
-  supabase.auth.onAuthStateChange((_event, session) => updateAuthView(session?.user ?? null));
+function renderMember(){const m=data?.member,dueYear=activeWindow?.calendar_year||year;const due=(data?.dues||[]).find(d=>d.calendar_year===dueYear);
+ if(m)setCard($("member-summary"),"NRA & profil",m.nra||"NRA belum terbit",[m.full_name,"Status anggota: "+(m.status==="active"?"Aktif":"Tidak aktif"),normalizedCategory(m.category)||m.category||"Kategori menunggu konfirmasi",m.institution||""]);
+ else setCard($("member-summary"),"NRA & profil","Belum terhubung",["NRA muncul saat akun ditautkan setelah verifikasi pengurus. Jika sudah memiliki NRA, pilih registrasi ulang saat periode dibuka."]);
+ setCard($("dues-summary"),"IURAN "+dueYear,due?"Terverifikasi":"Belum tercatat", [due?"Tanggal verifikasi: "+dateIndo(due.verified_at):"Status iuran berbeda dari status pengajuan. Hanya pembayaran terverifikasi yang tercatat.",due?"":"Iuran anggota biasa/luar biasa Rp200.000 per tahun."]);
+ const apps=data?.applications||[],latest=apps[0];setCard($("application-summary"),"PENGAJUAN",latest?stateLabel[latest.status]||latest.status:"Belum ada",latest?[(latest.kind==="renewal"?"Registrasi ulang":"Anggota baru")+" · "+dateIndo(latest.submitted_at),paymentLabel[paymentState(latest)]]:["Belum ada riwayat pada akun ini."]);renderCard(m,due,dueYear)
 }
+function renderCard(member,due,dueYear){const panel=$("card-panel"),card=$("digital-card");card.replaceChildren();if(!member?.nra||member.status!=="active"){panel.hidden=true;card.hidden=true;return}
+ const brand=textNode("div","card-brand");const logo=textNode("img");logo.src="../assets/aeevi-logo-cropped.png";logo.alt="Logo AEEVI";brand.append(logo,textNode("span","","KARTU ANGGOTA DIGITAL"));
+ card.append(brand,textNode("h4","",member.full_name),textNode("div","card-nra","NRA "+member.nra),textNode("p","",[member.institution,member.province].filter(Boolean).join(" · ")));
+ const foot=textNode("div","card-foot");foot.append(textNode("strong","","Status anggota: Aktif"),textNode("span","","Iuran "+dueYear+": "+(due?"Terverifikasi":"Belum tercatat")));card.append(foot);card.hidden=false;panel.hidden=false
+}
+$("print-card").addEventListener("click",()=>{if(!$("digital-card").hidden&&data?.member?.nra&&data.member.status==="active")window.print()});
+function renderProgress(app){const status=app.status,pay=paymentState(app);const steps=textNode("ol","mp-track");
+ const finished=status==="approved",closed=["rejected","withdrawn"].includes(status),correction=status==="needs_correction";
+ const stage=[["Data pengajuan",correction?"problem":"done"],["Bukti pembayaran",pay==="verified"?"done":pay==="rejected"?"problem":(!closed?"current":"")],["Pemeriksaan pengurus",finished?"done":correction?"problem":status==="under_review"?"current":""],["Keputusan akhir",finished?"done":closed?"problem":""]];
+ for(const [label,tone]of stage)steps.append(textNode("li",tone,label));return steps}
+function renderPayment(app){
+ if(!isEligibleForPayment(app))return null;
+ const box=textNode("section","mp-payment");box.append(textNode("h3","",paymentState(app)==="rejected"?"Unggah ulang bukti pembayaran":"Lengkapi bukti pembayaran"));
+ const w=app.registration_windows;const appYear=w?.calendar_year||"periode pengajuan";box.append(textNode("p","","Iuran Rp200.000 untuk "+appYear+". Ikuti petunjuk pembayaran resmi sekretariat. Unggah bukti hanya setelah pembayaran benar-benar dilakukan."));
+ const pform=textNode("form","mp-form"),dateLabel=textNode("label","","Tanggal pembayaran"),date=textNode("input");date.type="date";date.required=true;date.max=jakartaToday();dateLabel.append(date);
+ const fileLabel=textNode("label","","Bukti pembayaran (PDF/JPG/PNG, maksimal 5 MB)"),file=textNode("input");file.type="file";file.accept=".pdf,image/jpeg,image/png";file.required=true;fileLabel.append(file);
+ const cached=pendingUploads.get(app.id);if(cached){date.value=cached.paidOn;file.required=false;box.append(textNode("p","mp-note","Bukti sebelumnya sudah diunggah. Coba kirim kembali tanpa mengunggah ulang, atau pilih file pengganti."))}
+ const submit=textNode("button","mp-primary",cached?"Kirim kembali bukti ↗":"Unggah dan kirim bukti ↗");submit.type="submit";const feedback=textNode("p","form-message");feedback.setAttribute("role","status");pform.append(dateLabel,fileLabel,submit,feedback);
+ pform.addEventListener("submit",async event=>{
+  event.preventDefault();if(busy||!sessionUser)return;const picked=file.files?.[0],previous=pendingUploads.get(app.id);
+  if(!picked&&!previous){feedback.textContent="Pilih bukti pembayaran.";feedback.className="form-message error";return}
+  if(picked&&(!picked.size||picked.size>5*1024*1024||!["application/pdf","image/jpeg","image/png"].includes(picked.type))){feedback.textContent="Pilih file PDF, JPG, atau PNG maksimal 5 MB.";feedback.className="form-message error";return}
+  if(!date.value||date.value>jakartaToday()){feedback.textContent="Masukkan tanggal pembayaran yang valid.";feedback.className="form-message error";return}
+  busy=true;submit.disabled=true;feedback.textContent=picked?"Mengunggah bukti secara privat…":"Mengirim ulang bukti…";feedback.className="form-message";
+  try{let path=previous?.path;if(picked){const ext=picked.type==="application/pdf"?"pdf":picked.type==="image/png"?"png":"jpg";path=app.id+"/"+crypto.randomUUID()+"."+ext;const {error}=await supabase.storage.from("payment-evidence").upload(path,picked,{upsert:false,contentType:picked.type});if(error)throw error;pendingUploads.set(app.id,{path,paidOn:date.value})}
+    await invoke("attach-payment",{applicationId:app.id,evidencePath:path,amountIdr:ANNUAL_DUES_IDR,paidOn:date.value});pendingUploads.delete(app.id);await refreshDashboard();message("dashboard-message","Bukti pembayaran berhasil dikirim. Menunggu validasi bendahara.","success")
+  }catch(err){feedback.textContent=err.message||"Bukti belum berhasil dikirim.";feedback.className="form-message error";await refreshDashboard(false);const latest=(data?.applications||[]).find(x=>x.id===app.id);if(latest&&["pending","verified"].includes(paymentState(latest))){pendingUploads.delete(app.id);renderHistory();message("dashboard-message","Bukti sudah tercatat. Pantau status pengajuan.","success")}else{message("dashboard-message","Bukti belum tercatat. Pengajuan tetap tersimpan; coba lagi dari kartu pengajuan.","error");renderHistory()}}
+  finally{busy=false;submit.disabled=false}
+ });box.append(pform);return box
+}
+function renderHistory(){const target=$("dashboard-content");target.replaceChildren();const apps=data?.applications||[];if(!apps.length){target.append(textNode("p","mp-empty","Belum ada pengajuan. Anda dapat memulai ketika periode pendaftaran dibuka."));return}
+ for(const app of apps){const card=textNode("article","mp-case");card.id="case-"+app.id;const top=textNode("div","mp-case-top"),heading=textNode("div");heading.append(textNode("h3","",app.kind==="renewal"?"Registrasi ulang":"Pendaftaran anggota baru"));const w=app.registration_windows;heading.append(textNode("p","",(w?(w.period==="january"?"Januari":"Juni")+" "+w.calendar_year+" · ":"")+dateIndo(app.submitted_at)+(app.requested_nra?" · NRA "+app.requested_nra:"")));const pills=textNode("div","mp-pills");const ps=paymentState(app);pills.append(pill(stateLabel[app.status]||app.status,app.status==="approved"?"good":app.status==="needs_correction"?"warn":app.status==="rejected"?"bad":""),pill(paymentLabel[ps],ps==="verified"?"good":ps==="pending"?"warn":ps==="rejected"?"bad":""));top.append(heading,pills);card.append(top,renderProgress(app));
+  if(app.reviewer_note)card.append(textNode("p","mp-note","Catatan sekretariat: "+app.reviewer_note));
+  for(const pay of app.payment_submissions||[]){card.append(textNode("p","mp-help","Iuran "+pay.calendar_year+" · "+(paymentLabel[pay.status]||pay.status)+(pay.paid_on?" · Tanggal bayar "+dateIndo(pay.paid_on):"")));if(pay.treasurer_note)card.append(textNode("p","mp-note","Catatan bendahara: "+pay.treasurer_note))}
+  if(app.status==="needs_correction")card.append(btn("Perbaiki data pengajuan","mp-secondary",()=>openForm(app.kind,app)));
+  if(["pending","verified"].includes(ps))pendingUploads.delete(app.id);else {const pay=renderPayment(app);if(pay)card.append(pay)}
+  if(app.status==="approved")card.append(textNode("p","mp-help","Pengajuan telah disetujui. NRA dan kartu digital tersedia di ringkasan akun jika sudah ditautkan."));
+  const ref=textNode("p","mp-case-ref","Nomor pengajuan: ");ref.append(textNode("code","",app.id));card.append(ref);target.append(card)
+ }
+}
+async function refreshDashboard(show=true){if(!sessionUser)return;const myVersion=++version;refreshing=true;$("refresh-dashboard").disabled=true;if(show)message("dashboard-message","Memuat status pengajuan…");try{await loadWindow();const result=await invoke("member-dashboard");if(myVersion!==version||!sessionUser)return;data=result;renderMember();renderStart();renderHistory();if(show)message("dashboard-message","Status diperbarui · "+new Date().toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})+" WIB")}catch(err){if(myVersion!==version)return;data=null;$("start-panel").hidden=true;$("member-summary").replaceChildren(textNode("p","mp-help","Data belum dapat dimuat."));$("dues-summary").replaceChildren(textNode("p","mp-help","Status iuran belum dapat dimuat."));$("application-summary").replaceChildren(textNode("p","mp-help","Status pengajuan belum dapat dimuat."));$("dashboard-content").replaceChildren();$("card-panel").hidden=true;$("digital-card").replaceChildren();message("dashboard-message",err.message||"Status belum dapat dimuat. Coba muat ulang.","error")}finally{if(myVersion===version){refreshing=false;$("refresh-dashboard").disabled=false}}}
+$("refresh-dashboard").addEventListener("click",()=>refreshDashboard());
+function observeSession(user){const previousId=sessionUser?.id;if(!user){version++;sessionUser=null;refreshing=false;clearPrivate();memberPanel.hidden=true;authPanel.hidden=false;showWindow();return}if(previousId===user.id&&(data||refreshing))return;if(previousId!==user.id)clearPrivate();sessionUser=user;authPanel.hidden=true;memberPanel.hidden=false;$("account-email").textContent=user.email||"Akun anggota";refreshDashboard()}
+$("signout-button").addEventListener("click",async()=>{version++;sessionUser=null;clearPrivate();memberPanel.hidden=true;authPanel.hidden=false;try{const {error}=await supabase.auth.signOut();if(error)throw error;message("login-message","Berhasil keluar.","success")}catch(err){message("login-message","Keluar belum dapat dikonfirmasi. Coba muat ulang atau masuk kembali.","error")}});
+if(!config.url||!config.publishableKey){$("setup-notice").hidden=false;$("setup-notice").textContent="Portal belum terhubung ke backend AEEVI.";$("login-form").querySelector("button").disabled=true}
+else {try{
+ const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2");supabase=createClient(config.url,config.publishableKey,{auth:{flowType:"pkce",autoRefreshToken:true,persistSession:true}});
+ const login=$("login-form"),button=login.querySelector("button");let timer=null;
+ function cool(seconds,txt,type){clearInterval(timer);const end=Date.now()+seconds*1000;button.disabled=true;message("login-message",txt,type);function tick(){const left=Math.ceil((end-Date.now())/1000);if(left<=0){clearInterval(timer);button.disabled=false;button.textContent="Kirim tautan masuk ↗";return}button.textContent="Tunggu "+left+" dtk"}tick();timer=setInterval(tick,1000)}
+ login.addEventListener("submit",async event=>{event.preventDefault();if(button.disabled)return;button.disabled=true;button.textContent="Mengirim…";message("login-message","Sedang meminta tautan masuk…");try{await loadWindow();const {error}=await supabase.auth.signInWithOtp({email:$("login-email").value.trim(),options:{emailRedirectTo:window.location.href.split("#")[0],shouldCreateUser:Boolean(windowKnown&&activeWindow)}});
+ if(!error)cool(60,"Permintaan diterima. Periksa Inbox, Semua Email dan Spam.","success");else if(Number(error.status||0)===429)cool(300,"Batas pengiriman email tercapai. Tunggu sebelum mencoba lagi.","error");else if(Number(error.status||0)===504||error.code==="request_timeout")cool(60,"Koneksi lambat. Periksa email sebelum meminta tautan lagi.","error");else{button.disabled=false;button.textContent="Kirim tautan masuk ↗";message("login-message",activeWindow?"Tautan belum dapat dikirim. Periksa email atau hubungi sekretariat.":"Pastikan email telah terdaftar. Akun baru dapat dibuat ketika periode dibuka.","error")}}catch(err){cool(60,"Koneksi lambat. Periksa email sebelum mencoba ulang.","error")}});
+ await loadWindow();const {data:{session}}=await supabase.auth.getSession();observeSession(session?.user??null);supabase.auth.onAuthStateChange((_event,next)=>setTimeout(()=>observeSession(next?.user??null),0));
+ }catch(err){$("setup-notice").hidden=false;$("setup-notice").textContent="Portal belum dapat terhubung. Coba muat ulang atau hubungi sekretariat.";$("login-form").querySelector("button").disabled=true;showWindow()}}
