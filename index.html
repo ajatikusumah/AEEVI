@@ -98,11 +98,40 @@
 .aeevi-home .home-hero-slider .home-hero-photo-count{font-size:.7rem;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
 .aeevi-home .home-hero-slider .home-hero-photo-fallback{margin:0;padding:10px 14px;color:#fff;text-decoration:underline}
 @media(max-width:560px){.aeevi-home .home-hero-slider figcaption{align-items:flex-start;flex-direction:column;gap:5px;padding:10px 12px}}
+
+/* January registration announcement, immediately above the homepage hero. */
+.aeevi-home .registration-notice{background:#d21f2b;color:#fff;border-bottom:1px solid #a61924;}
+.aeevi-home .registration-notice[hidden]{display:none!important}
+.aeevi-home .registration-notice-inner{padding:17px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center}
+.aeevi-home .registration-notice-kicker{font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.12em;margin:0 0 4px;color:#fff3f3}
+.aeevi-home .registration-notice h2{font-family:"Plus Jakarta Sans",sans-serif;font-size:clamp(1.05rem,2vw,1.45rem);line-height:1.35;color:#fff;margin:0;font-weight:800}
+.aeevi-home .registration-notice p.registration-notice-detail{font-size:.86rem;color:#fff;margin:4px 0 0;line-height:1.5}
+.aeevi-home .registration-notice a{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:11px 17px;border-radius:999px;background:#fff;border:1px solid #fff;color:#17354f;font-size:.83rem;font-weight:800;text-decoration:none;white-space:nowrap}
+.aeevi-home .registration-notice a:hover{background:#f8e9e9;color:#a71922}
+.aeevi-home .registration-notice a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(max-width:640px){.aeevi-home .registration-notice-inner{grid-template-columns:1fr;gap:12px;padding:15px 0}.aeevi-home .registration-notice a{justify-self:start;white-space:normal}}
+
 </style><link rel="canonical" href="https://aeevi.org/" /><meta property="og:type" content="website" /><meta property="og:site_name" content="AEEVI" /><meta property="og:locale" content="id_ID" /><meta property="og:title" content="AEEVI — Epidemiologi &amp; Ekonomi Veteriner Indonesia" /><meta property="og:description" content="AEEVI, jejaring profesi epidemiologi dan ekonomi veteriner Indonesia untuk pengembangan kompetensi, publikasi, dan layanan anggota." /><meta property="og:url" content="https://aeevi.org/" /><meta property="og:image" content="https://aeevi.org/assets/photos/aeevi-kebersamaan-2026.webp" /><meta property="og:image:alt" content="Dokumentasi kebersamaan AEEVI tahun 2026" /><meta name="twitter:card" content="summary_large_image" /><meta name="twitter:title" content="AEEVI — Epidemiologi &amp; Ekonomi Veteriner Indonesia" /><meta name="twitter:description" content="AEEVI, jejaring profesi epidemiologi dan ekonomi veteriner Indonesia untuk pengembangan kompetensi, publikasi, dan layanan anggota." /></head>
   <body id="top" class="aeevi-home"><a class="skip-link" href="#main-content">Lewati ke konten utama</a>
     <header class="site-header"><div class="top-line" aria-hidden="true"></div><div class="container nav-wrap"><a class="brand" href="#top" aria-label="AEEVI beranda"><img src="assets/aeevi-logo-cropped.png" alt="Logo AEEVI" decoding="async" /></a><button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav" aria-label="Buka menu"><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span></button><nav class="main-nav" id="main-nav" aria-label="Navigasi utama"><a class="active" aria-current="page" href="index.html">Beranda</a><a href="about.html">Tentang AEEVI</a><a href="activities.html">Kegiatan &amp; CPD</a><a href="publications.html">Knowledge Hub</a><a href="membership.html">Keanggotaan</a><a href="contact.html">Kontak</a></nav><a class="nav-cta" href="membership.html#layanan-anggota">Portal Anggota <span aria-hidden="true">↗</span></a></div></header>
 
     <main id="main-content" tabindex="-1">
+  <section class="registration-notice" id="pendaftaran-januari" aria-labelledby="registration-notice-title">
+    <div class="home-wrap registration-notice-inner">
+      <div>
+        <p class="registration-notice-kicker">Pengumuman keanggotaan</p>
+        <h2 id="registration-notice-title">Pendaftaran anggota AEEVI dibuka mulai 1 Januari 2027</h2>
+        <p class="registration-notice-detail">Pendaftaran anggota baru dan registrasi ulang: <strong>1–31 Januari 2027.</strong> Pembukaan dijadwalkan pukul 00.00 WIB.</p>
+      </div>
+      <a href="gabungAEEVI/" aria-label="Buka portal pendaftaran anggota AEEVI">Portal pendaftaran <span aria-hidden="true">↗</span></a>
+    </div>
+  </section>
+  <script>
+    (function(){
+      const banner=document.getElementById("pendaftaran-januari");
+      if(Date.now()>=Date.parse("2027-02-01T00:00:00+07:00")) banner.hidden=true;
+    })();
+  </script>
   <section class="home-hero" id="profil" aria-labelledby="home-title">
     <div class="home-wrap home-hero-inner">
       <div><p class="home-overline">Asosiasi Epidemiologi dan Ekonomi Veteriner Indonesia</p><h1 id="home-title">Epidemiologi dan ekonomi veteriner, dari ilmu ke tindakan.</h1><p class="home-lead">Jejaring profesi untuk pengembangan kompetensi, pengetahuan berbasis bukti, dan kesehatan populasi hewan yang lebih baik di Indonesia.</p><div class="home-actions"><a class="home-primary" href="publications.html">Jelajahi pengetahuan <span aria-hidden="true">↗</span></a><a class="home-secondary" href="about.html">Kenali AEEVI <span aria-hidden="true">↗</span></a></div></div>
