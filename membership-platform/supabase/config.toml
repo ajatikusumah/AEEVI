@@ -1,2 +1,5 @@
 [functions.membership-api]
 verify_jwt = false
+
+[functions.nra-recovery]
+verify_jwt = false

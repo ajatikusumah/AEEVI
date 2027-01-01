@@ -23,9 +23,37 @@ async function call(action,payload={}){
  if(error){let detail=error.message||"Permintaan gagal.";try{detail=(await error.context.json()).error||detail}catch{}const e=new Error(detail);e.status=Number(error.context?.status||error.status||0);throw e}
  if(data?.error)throw new Error(data.error);return data
 }
-function clearData(){currentRole=null;lastResult=null;queue.replaceChildren();$("summary-grid").replaceChildren();$("admin-account").textContent="";$("role-description").textContent="";$("export-members").hidden=true;$("queue-count").textContent="";$("page-indicator").textContent="";$("registration-state").textContent="";$("window-filter").replaceChildren(new Option("Semua periode",""));$("queue-filters").reset();$("page-size").value="15";message("");}
+function clearData(){clearNraAdmin();currentRole=null;lastResult=null;queue.replaceChildren();$("summary-grid").replaceChildren();$("admin-account").textContent="";$("role-description").textContent="";$("export-members").hidden=true;$("queue-count").textContent="";$("page-indicator").textContent="";$("registration-state").textContent="";$("window-filter").replaceChildren(new Option("Semua periode",""));$("queue-filters").reset();$("page-size").value="15";message("");}
 function showGate(title,detail,retry=false){authBox.hidden=true;panel.hidden=true;gate.hidden=false;$("gate-title").textContent=title;$("gate-message").textContent=detail;$("retry-access").hidden=!retry}
 function showLogin(){requestVersion++;loading=false;busy=false;currentUserId=null;page=1;pageCount=1;clearData();authBox.hidden=false;gate.hidden=true;panel.hidden=true}
+let nraAdminPage=1,nraAdminVersion=0;
+function clearNraAdmin(){nraAdminVersion++;nraAdminPage=1;$("nra-admin-panel").hidden=true;$("nra-admin-queue").replaceChildren();$("nra-admin-message").textContent="";$("nra-admin-count").textContent=""}
+async function callNra(action,payload={}){const {data,error}=await supabase.functions.invoke("nra-recovery",{body:{action,...payload}});if(error){let msg=error.message;try{msg=(await error.context.json()).error||msg}catch{}throw new Error(msg||"Layanan Cek NRA belum tersedia.")}return data}
+function nraAdminMessage(txt,tone=""){const node=$("nra-admin-message");node.textContent=txt;node.className=("form-message "+tone).trim()}
+async function loadNraAdmin(){
+ if(!["registrar","membership_admin","superadmin"].includes(currentRole)){clearNraAdmin();return}
+ const v=++nraAdminVersion,id=currentUserId;$("nra-admin-panel").hidden=false;$("nra-admin-refresh").disabled=true;nraAdminMessage("Memuat permintaan…");
+ try{
+ const result=await callNra("admin-list",{page:nraAdminPage});if(v!==nraAdminVersion||id!==currentUserId)return;
+ const root=$("nra-admin-queue");root.replaceChildren();const requests=result.requests||[],total=result.total||0;
+ if(!requests.length&&nraAdminPage>1){nraAdminPage--;return void loadNraAdmin()}
+ if(!requests.length)root.append(tag("p","admin-help","Belum ada permintaan Cek NRA yang menunggu."));
+ for(const r of requests){
+ const card=tag("article","admin-card");card.append(tag("h3","",r.full_name),tag("p","admin-help","Masuk "+formatDate(r.created_at)),tag("p","","Email terverifikasi: "+r.email),tag("p","","WhatsApp: "+r.whatsapp+" · Wilayah: "+r.province),tag("p","",r.context?"Info tambahan: "+r.context:"Tidak ada informasi tambahan."));
+ const form=tag("form","join-form"),label=tag("label","","NRA canonical dari master"),input=tag("input");input.maxLength=9;input.placeholder="B20230001";input.autocomplete="off";label.append(input);
+ const check=tag("label","admin-check"),cb=tag("input");cb.type="checkbox";check.append(cb,document.createTextNode(" Identitas telah diperiksa melalui master dan kanal resmi; NRA bukan milik orang lain."));
+ const actions=tag("div","admin-buttons"),approve=button("Tampilkan NRA kepada pemohon","admin-primary",()=>decide("resolved")),reject=button("Perlu bantuan manual","admin-secondary",()=>decide("rejected"));actions.append(approve,reject);form.append(label,check,actions);card.append(form);root.append(card);
+ form.addEventListener("submit",e=>e.preventDefault());
+ async function decide(decision){if(!cb.checked){nraAdminMessage("Konfirmasi hasil pemeriksaan identitas terlebih dahulu.","error");return}if(decision==="resolved"&&!/^B\d{8}$/.test(input.value.trim().toUpperCase())){nraAdminMessage("Isi NRA canonical B diikuti delapan angka.","error");return}
+ if(!window.confirm(decision==="resolved"?"Tampilkan NRA ini kepada akun pemohon yang sudah Anda verifikasi?":"Tandai permintaan ini untuk bantuan manual?"))return;
+ approve.disabled=true;reject.disabled=true;try{await callNra("admin-resolve",{id:r.id,decision,nra:input.value.trim(),identityVerified:true});if(id!==currentUserId)return;nraAdminMessage("Keputusan tersimpan.","success");await loadNraAdmin()}catch(err){if(id===currentUserId)nraAdminMessage(err.message,"error")}finally{approve.disabled=false;reject.disabled=false}}
+ }
+ $("nra-admin-count").textContent=total+" permintaan menunggu · Halaman "+nraAdminPage;$("nra-admin-prev").disabled=nraAdminPage<=1;$("nra-admin-next").disabled=nraAdminPage*25>=total;nraAdminMessage("");
+ }catch(err){if(v===nraAdminVersion){$("nra-admin-queue").replaceChildren();nraAdminMessage(err.message,"error")}}finally{if(v===nraAdminVersion)$("nra-admin-refresh").disabled=false}
+}
+$("nra-admin-refresh").addEventListener("click",()=>loadNraAdmin());
+$("nra-admin-prev").addEventListener("click",()=>{if(nraAdminPage>1){nraAdminPage--;loadNraAdmin()}});
+$("nra-admin-next").addEventListener("click",()=>{nraAdminPage++;loadNraAdmin()});
 function markBusy(value){busy=value;queue.querySelectorAll("button").forEach(b=>b.disabled=value||b.dataset.blocked==="true");$("refresh-queue").disabled=value}
 function filterPayload(){return {windowId:$("window-filter").value,status:$("status-filter").value,kind:$("kind-filter").value,paymentState:$("payment-filter").value,duplicateOnly:$("duplicate-filter").checked,searchBy:$("search-by").value,search:$("queue-search").value,sort:$("sort-filter").value,page,pageSize:Number($("page-size").value)}}
 function setWindowOptions(windows,selected){const selector=$("window-filter");selector.replaceChildren(new Option("Semua periode",""));for(const w of windows){const month=w.period==="january"?"Januari":"Juni";const state=w.open?"Dibuka":w.is_enabled?"Terjadwal / selesai":"Nonaktif";selector.append(new Option(month+" "+w.calendar_year+" · "+state,w.id))}if([...selector.options].some(opt=>opt.value===selected))selector.value=selected}
@@ -130,7 +158,7 @@ async function loadDashboard(){
   for(const opt of $("search-by").options){opt.disabled=currentRole==="treasurer"&&!["full_name","requested_nra"].includes(opt.value);opt.hidden=opt.disabled}if($("search-by").selectedOptions[0]?.disabled)$("search-by").value="full_name";
   $("duplicate-filter").disabled=currentRole==="treasurer";$("duplicate-filter").closest("label").hidden=currentRole==="treasurer";if(currentRole==="treasurer")$("duplicate-filter").checked=false;
   setWindowOptions(result.windows??[],payload.windowId);const open=(result.windows??[]).find(w=>w.open),state=$("registration-state");state.className="admin-notice "+(open?"open":"closed");state.textContent=open?"Pendaftaran dibuka · "+(open.period==="january"?"Januari":"Juni")+" "+open.calendar_year:"Pendaftaran sedang ditutup. Dashboard tetap dapat digunakan untuk memantau dan memeriksa pengajuan yang telah ada.";
-  renderSummary(result.summary??{});renderQueue(result);renderPager(result.pagination);message("Data dimuat · "+new Date().toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})+" WIB");
+  renderSummary(result.summary??{});renderQueue(result);renderPager(result.pagination);void loadNraAdmin();message("Data dimuat · "+new Date().toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})+" WIB");
  }catch(err){
   if(thisRequest!==requestVersion)return;
   clearData();showGate(err.status===403?"Akses pengurus tidak tersedia":"Dashboard belum dapat dimuat",err.status===403?"Akun ini belum diaktifkan sebagai pengurus. Hubungi admin AEEVI.":err.message,err.status!==403);
