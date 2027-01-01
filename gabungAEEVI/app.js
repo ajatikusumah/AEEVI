@@ -5,6 +5,7 @@ let supabase=null, sessionUser=null, data=null, activeWindow=null, windowKnown=f
 const pendingUploads=new Map();
 const textNode=(name,className,value)=>{const el=document.createElement(name);if(className)el.className=className;if(value!==undefined)el.textContent=String(value);return el};
 const btn=(label,className,fn)=>{const b=textNode("button",className,label);b.type="button";b.addEventListener("click",fn);return b};
+document.addEventListener("click",async event=>{const b=event.target.closest?.(".copy-bank-number");if(!b)return;const wrapper=b.closest(".mp-note"),number=wrapper?.querySelector(".payment-account-number")?.textContent?.replace(/\D/g,""),status=wrapper?.querySelector(".bank-copy-status");if(!number||!status)return;try{await navigator.clipboard.writeText(number);status.textContent=" Nomor disalin.";}catch{status.textContent=" Salin nomor rekening secara manual.";}});
 const stateLabel={submitted:"Diterima",under_review:"Dalam pemeriksaan",needs_correction:"Perlu perbaikan",approved:"Disetujui",rejected:"Belum disetujui",withdrawn:"Ditarik"};
 const paymentLabel={none:"Belum ada bukti",pending:"Menunggu validasi bendahara",verified:"Pembayaran terverifikasi",rejected:"Bukti ditolak"};
 function jakartaToday(){const parts=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(p=>[p.type,p.value]));return parts.year+"-"+parts.month+"-"+parts.day}
@@ -83,7 +84,7 @@ function renderProgress(app){const status=app.status,pay=paymentState(app);const
 function renderPayment(app){
  if(!isEligibleForPayment(app))return null;
  const box=textNode("section","mp-payment");box.append(textNode("h3","",paymentState(app)==="rejected"?"Unggah ulang bukti pembayaran":"Lengkapi bukti pembayaran"));
- const w=app.registration_windows;const appYear=w?.calendar_year||"periode pengajuan";box.append(textNode("p","","Iuran Rp200.000 untuk "+appYear+". Ikuti petunjuk pembayaran resmi sekretariat. Unggah bukti hanya setelah pembayaran benar-benar dilakukan."));
+ const w=app.registration_windows;const appYear=w?.calendar_year||"periode pengajuan";box.append(textNode("p","","Iuran Rp200.000 untuk "+appYear+". Unggah bukti hanya setelah pembayaran benar-benar dilakukan."));const bankInfo=$("payment-bank-info")?.cloneNode(true);if(bankInfo){bankInfo.removeAttribute("id");box.append(bankInfo);}
  const pform=textNode("form","mp-form"),dateLabel=textNode("label","","Tanggal pembayaran"),date=textNode("input");date.type="date";date.required=true;date.max=jakartaToday();dateLabel.append(date);
  const fileLabel=textNode("label","","Bukti pembayaran (PDF/JPG/PNG, maksimal 5 MB)"),file=textNode("input");file.type="file";file.accept=".pdf,image/jpeg,image/png";file.required=true;fileLabel.append(file);
  const cached=pendingUploads.get(app.id);if(cached){date.value=cached.paidOn;file.required=false;box.append(textNode("p","mp-note","Bukti sebelumnya sudah diunggah. Coba kirim kembali tanpa mengunggah ulang, atau pilih file pengganti."))}
